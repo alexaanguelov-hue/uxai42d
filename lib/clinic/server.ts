@@ -178,7 +178,9 @@ async function rest(method, path, body, prefer, attempt = 0) {
       return rest(method, path, body, prefer, attempt + 1);
     }
     console.error("db error", method, path.split("?")[0], res.status, code, data && data.message);
-    throw new ApiError("db_error", 502);
+    const err = new ApiError("db_error", 502);
+    err.info = { status: res.status, code: code || null, msg: String((data && (data.message || data.error)) || text || "").slice(0, 160) };
+    throw err;
   }
   return data;
 }
@@ -618,7 +620,7 @@ function failure(e) {
     const { url, key } = cfg();
     return json({ ok: false, error: "no_db", have: { url: !!url, key: !!key } }, e.status);
   }
-  if (e instanceof ApiError) return json({ ok: false, error: e.code }, e.status);
+  if (e instanceof ApiError) return json({ ok: false, error: e.code, info: e.info }, e.status);
   console.error("unexpected", e);
   return json({ ok: false, error: "server" }, 500);
 }
