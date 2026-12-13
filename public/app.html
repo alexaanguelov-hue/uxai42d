@@ -123,7 +123,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     setupTitle:'Първоначална настройка', setupText:'Създай администраторски профил. С него ще добавяш лекари и асистенти.',
     yourName:'Твоето име', username:'Потребителско име', password:'Парола', password2:'Повтори паролата',
     createAdmin:'Създай профил', loginTitle:'Вход', loginBtn:'Влез', errLogin:'Грешно потребителско име или парола.',
-    errPwMatch:'Паролите не съвпадат.', errPwShort:'Паролата трябва да е поне 6 знака.', errFill:'Попълни всички полета.',
+    errPwMatch:'Паролите не съвпадат.', errPwShort:'Паролата трябва да е поне 6 знака.', errFill:'Попълни всички полета.', errBad:'Данните не са валидни. Потребителското име е до 40 знака, паролата е поне 6.',
     errUserTaken:'Това потребителско име е заето.',
     settings:'Настройки', signedAs:'Влязъл като', language:'Език', profiles:'Профили',
     roleAdmin:'Администратор', roleDoctor:'Лекар', roleAssistant:'Асистент', role:'Роля',
@@ -177,7 +177,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     setupTitle:'First-time setup', setupText:'Create the administrator profile. You will use it to add doctors and assistants.',
     yourName:'Your name', username:'Username', password:'Password', password2:'Repeat password',
     createAdmin:'Create profile', loginTitle:'Sign in', loginBtn:'Sign in', errLogin:'Wrong username or password.',
-    errPwMatch:'Passwords do not match.', errPwShort:'Password must be at least 6 characters.', errFill:'Fill in all fields.',
+    errPwMatch:'Passwords do not match.', errPwShort:'Password must be at least 6 characters.', errFill:'Fill in all fields.', errBad:'Invalid data. The username can be up to 40 characters, the password at least 6.',
     errUserTaken:'This username is taken.',
     settings:'Settings', signedAs:'Signed in as', language:'Language', profiles:'Profiles',
     roleAdmin:'Administrator', roleDoctor:'Doctor', roleAssistant:'Assistant', role:'Role',
@@ -250,7 +250,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
   function errMsg(code){
     var m={login:'errLogin',locked:'errLocked',taken:'errUserTaken',dup:'errDup',last_admin:'errLastAdmin',nostock:'noStock',forbidden:'errForbidden',
-      network:'errNet',db_unreachable:'errNet',no_db:'errNoDb',no_tables:'errNoTables',bad_input:'errFill'};
+      network:'errNet',db_unreachable:'errNet',no_db:'errNoDb',no_tables:'errNoTables',bad_input:'errBad'};
     return t(m[code]||'errGeneric');
   }
 
