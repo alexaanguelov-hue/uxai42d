@@ -94,6 +94,14 @@ create table if not exists app_log (
   detail jsonb not null default '{}'::jsonb
 );
 
+create table if not exists app_schedule (
+  user_id bigint not null references app_users(id) on delete cascade,
+  day date not null,
+  shift text not null check (shift in ('morning','afternoon','full','off')),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+
 -- Защита: таблиците са заключени за всички, освен за сървъра на приложението.
 -- (Без политики няма достъп през публичния ключ; сървърът ползва служебния ключ.)
 alter table app_users enable row level security;
@@ -102,6 +110,7 @@ alter table app_notes enable row level security;
 alter table app_expenses enable row level security;
 alter table app_settings enable row level security;
 alter table app_log enable row level security;
+alter table app_schedule enable row level security;
 `;
 
 let migrating = null;
@@ -218,6 +227,7 @@ async function ensureSchema() {
   if (schemaChecked) return;
   await db.select("app_expenses", "select=osig,danaci&limit=1");
   await db.select("app_materials", "select=pack,price&limit=1");
+  await db.select("app_schedule", "select=user_id&limit=1");
   schemaChecked = true;
 }
 
@@ -364,13 +374,33 @@ function finish(st) {
   return st;
 }
 
+// Прозорецът на графика: от началото на миналия месец до края на третия следващ месец.
+function scheduleRange() {
+  const n = new Date();
+  const f = (d) => d.toISOString().slice(0, 10);
+  return {
+    from: f(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, 1))),
+    to: f(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 4, 0))),
+  };
+}
+
+function dayStr(v) {
+  const s = String(v == null ? "" : v);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) throw new ApiError("bad_input", 400);
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3] || +m[1] < 2020 || +m[1] > 2100) throw new ApiError("bad_input", 400);
+  return s;
+}
+
 async function stateFor(user) {
   if (!user) {
     const r = await db.select("app_users", "select=id&limit=1");
     return finish({ me: null, setup: r.length === 0 });
   }
   const admin = user.role === "admin";
-  const [users, materials, open, done, settings, expenses, log] = await Promise.all([
+  const rng = scheduleRange();
+  const [users, materials, open, done, settings, expenses, log, sched] = await Promise.all([
     db.select("app_users", "select=id,name,username,role,shift&order=id.asc"),
     db.select("app_materials", "select=*&order=id.asc"),
     db.select("app_notes", "select=*&done=eq.false&order=id.asc"),
@@ -378,6 +408,7 @@ async function stateFor(user) {
     db.select("app_settings", "select=*"),
     admin ? db.select("app_expenses", "select=*&order=month.asc") : Promise.resolve([]),
     admin ? db.select("app_log", "select=*&order=id.desc&limit=25") : Promise.resolve([]),
+    db.select("app_schedule", "select=user_id,day,shift&day=gte." + rng.from + "&day=lte." + rng.to + "&order=day.asc"),
   ]);
   const set = {};
   settings.forEach((s) => (set[s.key] = s.value));
@@ -396,6 +427,8 @@ async function stateFor(user) {
     order: (Array.isArray(set.order) ? set.order : []).filter((i) => ids.indexOf(i) >= 0),
     demo: set.demo === true,
     log: log.map((l) => ({ at: l.at, who: l.user_name, action: l.action, detail: l.detail || {} })),
+    schedule: sched.filter((s) => users.some((u) => u.id === s.user_id)).map((s) => ({ u: s.user_id, d: s.day, s: s.shift })),
+    scheduleRange: rng,
   });
 }
 
@@ -617,6 +650,24 @@ const secured = {
     const id = int(c.body.id, 1, 1e15);
     const rows = await db.update("app_users", "id=eq." + q(id), { shift: oneOf(c.body.shift, SHIFTS) });
     if (rows[0]) await log(c.user, "setshift", { name: rows[0].name });
+  },
+  async setsched(c) {
+    const target = c.body.user === undefined || c.body.user === null || c.body.user === "" ? c.user.id : int(c.body.user, 1, 1e15);
+    if (target !== c.user.id) needRole(c.user, ["admin"]);
+    const list = Array.isArray(c.body.days) ? c.body.days : [c.body.day];
+    if (list.length < 1 || list.length > 62) throw new ApiError("bad_input", 400);
+    const days = Array.from(new Set(list.map(dayStr)));
+    const sh = String(c.body.shift || "");
+    if (sh === "clear") {
+      await db.remove("app_schedule", "user_id=eq." + q(target) + "&day=in.(" + days.join(",") + ")");
+      return;
+    }
+    oneOf(sh, ["morning", "afternoon", "full", "off"]);
+    const u = (await db.select("app_users", "select=id,name&id=eq." + q(target) + "&limit=1"))[0];
+    if (!u) throw new ApiError("not_found", 404);
+    const now = new Date().toISOString();
+    await db.upsert("app_schedule", days.map((d) => ({ user_id: target, day: d, shift: sh, updated_at: now })), "user_id,day");
+    if (target !== c.user.id) await log(c.user, "setsched", { name: u.name || "", days: days.length, shift: sh });
   },
   async changepw(c) {
     const pw = pass(c.body.pw);
