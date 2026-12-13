@@ -14,6 +14,7 @@ const SHIFTS = ["morning", "afternoon", "none"];
 const TO = ["morning", "afternoon", "all"];
 const MAX_FAILS = 8;
 const LOCK_MS = 5 * 60 * 1000;
+const MAX_NEW_CLINICS = 30; // най-много нови кабинети на час (защита от масово създаване)
 
 class ApiError extends Error {
   constructor(code, status = 400) {
@@ -27,11 +28,20 @@ class ApiError extends Error {
 /* ---------------- таблици: създават се сами при първа заявка ---------------- */
 
 const SCHEMA_SQL = `
+select pg_advisory_xact_lock(827361);
+
+create table if not exists app_clinics (
+  id bigint generated always as identity primary key,
+  name text not null,
+  name_key text not null unique,
+  created_at timestamptz not null default now()
+);
 
 create table if not exists app_users (
   id bigint generated always as identity primary key,
+  clinic_id bigint references app_clinics(id) on delete cascade,
   name text not null,
-  username text not null unique,
+  username text not null,
   role text not null check (role in ('admin','doctor','assistant')),
   shift text not null default 'none' check (shift in ('morning','afternoon','none')),
   pw_salt text not null,
@@ -44,8 +54,9 @@ create table if not exists app_users (
 
 create table if not exists app_materials (
   id bigint generated always as identity primary key,
+  clinic_id bigint references app_clinics(id) on delete cascade,
   name text not null,
-  name_key text not null unique,
+  name_key text not null,
   qty int not null default 0 check (qty >= 0),
   min_qty int not null default 0,
   use_count int not null default 0,
@@ -57,6 +68,7 @@ alter table app_materials add column if not exists price numeric;
 
 create table if not exists app_notes (
   id bigint generated always as identity primary key,
+  clinic_id bigint references app_clinics(id) on delete cascade,
   note_text text not null,
   to_who text not null check (to_who in ('morning','afternoon','all')),
   by_id bigint,
@@ -69,24 +81,29 @@ create table if not exists app_notes (
 );
 
 create table if not exists app_expenses (
-  month text primary key,
+  clinic_id bigint not null references app_clinics(id) on delete cascade,
+  month text not null,
   tok numeric not null default 0,
   voda numeric not null default 0,
   zaplati numeric not null default 0,
   drugi numeric not null default 0,
   dni int not null default 1,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (clinic_id, month)
 );
 alter table app_expenses add column if not exists osig numeric not null default 0;
 alter table app_expenses add column if not exists danaci numeric not null default 0;
 
 create table if not exists app_settings (
-  key text primary key,
-  value jsonb not null
+  clinic_id bigint not null references app_clinics(id) on delete cascade,
+  key text not null,
+  value jsonb not null,
+  primary key (clinic_id, key)
 );
 
 create table if not exists app_log (
   id bigint generated always as identity primary key,
+  clinic_id bigint references app_clinics(id) on delete cascade,
   at timestamptz not null default now(),
   user_id bigint,
   user_name text,
@@ -96,14 +113,86 @@ create table if not exists app_log (
 
 create table if not exists app_schedule (
   user_id bigint not null references app_users(id) on delete cascade,
+  clinic_id bigint references app_clinics(id) on delete cascade,
   day date not null,
   shift text not null check (shift in ('morning','afternoon','full','off')),
   updated_at timestamptz not null default now(),
   primary key (user_id, day)
 );
 
+-- Преход от един кабинет към много: старите таблици получават clinic_id.
+alter table app_users add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+alter table app_materials add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+alter table app_notes add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+alter table app_expenses add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+alter table app_settings add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+alter table app_log add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+alter table app_schedule add column if not exists clinic_id bigint references app_clinics(id) on delete cascade;
+
+-- Всички вече въведени данни остават и стават кабинет „Дента Ко“.
+do $$
+declare cid bigint;
+begin
+  if exists (select 1 from app_users where clinic_id is null)
+     or exists (select 1 from app_materials where clinic_id is null)
+     or exists (select 1 from app_notes where clinic_id is null)
+     or exists (select 1 from app_expenses where clinic_id is null)
+     or exists (select 1 from app_settings where clinic_id is null)
+     or exists (select 1 from app_log where clinic_id is null) then
+    select id into cid from app_clinics order by id limit 1;
+    if cid is null then
+      insert into app_clinics (name, name_key) values ('Дента Ко', 'дента ко') returning id into cid;
+    end if;
+    update app_users set clinic_id = cid where clinic_id is null;
+    update app_materials set clinic_id = cid where clinic_id is null;
+    update app_notes set clinic_id = cid where clinic_id is null;
+    update app_expenses set clinic_id = cid where clinic_id is null;
+    update app_settings set clinic_id = cid where clinic_id is null;
+    update app_log set clinic_id = cid where clinic_id is null;
+  end if;
+  update app_schedule s set clinic_id = u.clinic_id from app_users u where s.clinic_id is null and u.id = s.user_id;
+  delete from app_schedule where clinic_id is null;
+end $$;
+
+-- Ключовете вече са „в рамките на кабинета“: две фирми могат да имат един и същ материал или потребителско име.
+do $$
+declare r record;
+begin
+  for r in select conname from pg_constraint where conrelid = 'app_users'::regclass and contype = 'u' and array_length(conkey, 1) = 1 loop
+    execute format('alter table app_users drop constraint %I', r.conname);
+  end loop;
+  for r in select conname from pg_constraint where conrelid = 'app_materials'::regclass and contype = 'u' and array_length(conkey, 1) = 1 loop
+    execute format('alter table app_materials drop constraint %I', r.conname);
+  end loop;
+  for r in select conname from pg_constraint where conrelid = 'app_expenses'::regclass and contype = 'p' and array_length(conkey, 1) = 1 loop
+    alter table app_expenses alter column clinic_id set not null;
+    execute format('alter table app_expenses drop constraint %I', r.conname);
+    alter table app_expenses add primary key (clinic_id, month);
+  end loop;
+  for r in select conname from pg_constraint where conrelid = 'app_settings'::regclass and contype = 'p' and array_length(conkey, 1) = 1 loop
+    alter table app_settings alter column clinic_id set not null;
+    execute format('alter table app_settings drop constraint %I', r.conname);
+    alter table app_settings add primary key (clinic_id, key);
+  end loop;
+end $$;
+
+alter table app_users alter column clinic_id set not null;
+alter table app_materials alter column clinic_id set not null;
+alter table app_notes alter column clinic_id set not null;
+alter table app_expenses alter column clinic_id set not null;
+alter table app_settings alter column clinic_id set not null;
+alter table app_log alter column clinic_id set not null;
+alter table app_schedule alter column clinic_id set not null;
+
+create unique index if not exists app_users_clinic_username on app_users (clinic_id, username);
+create unique index if not exists app_materials_clinic_key on app_materials (clinic_id, name_key);
+create index if not exists app_notes_clinic on app_notes (clinic_id);
+create index if not exists app_log_clinic on app_log (clinic_id, id desc);
+create index if not exists app_schedule_clinic_day on app_schedule (clinic_id, day);
+
 -- Защита: таблиците са заключени за всички, освен за сървъра на приложението.
 -- (Без политики няма достъп през публичния ключ; сървърът ползва служебния ключ.)
+alter table app_clinics enable row level security;
 alter table app_users enable row level security;
 alter table app_materials enable row level security;
 alter table app_notes enable row level security;
@@ -228,6 +317,8 @@ async function ensureSchema() {
   await db.select("app_expenses", "select=osig,danaci&limit=1");
   await db.select("app_materials", "select=pack,price&limit=1");
   await db.select("app_schedule", "select=user_id&limit=1");
+  await db.select("app_clinics", "select=id&limit=1");
+  await db.select("app_schedule", "select=clinic_id&limit=1");
   schemaChecked = true;
 }
 
@@ -360,6 +451,14 @@ function oneOf(v, list) {
 function needRole(user, roles) {
   if (roles.indexOf(user.role) < 0) throw new ApiError("forbidden", 403);
 }
+// Ключ на името на кабинета: без значение главни/малки букви и повече интервали.
+function clinicKey(v) {
+  return String(v == null ? "" : v).trim().toLowerCase().replace(/\s+/g, " ");
+}
+// Филтър „само моят кабинет“: добавя се към всяко четене и промяна.
+function cw(user) {
+  return "clinic_id=eq." + q(user.clinic_id);
+}
 
 /* ---------------- превръщане на редове в формата на приложението ---------------- */
 
@@ -395,20 +494,22 @@ function dayStr(v) {
 
 async function stateFor(user) {
   if (!user) {
-    const r = await db.select("app_users", "select=id&limit=1");
+    const r = await db.select("app_clinics", "select=id&limit=1");
     return finish({ me: null, setup: r.length === 0 });
   }
   const admin = user.role === "admin";
+  const w = cw(user);
   const rng = scheduleRange();
-  const [users, materials, open, done, settings, expenses, log, sched] = await Promise.all([
-    db.select("app_users", "select=id,name,username,role,shift&order=id.asc"),
-    db.select("app_materials", "select=*&order=id.asc"),
-    db.select("app_notes", "select=*&done=eq.false&order=id.asc"),
-    db.select("app_notes", "select=*&done=eq.true&order=done_at.desc&limit=30"),
-    db.select("app_settings", "select=*"),
-    admin ? db.select("app_expenses", "select=*&order=month.asc") : Promise.resolve([]),
-    admin ? db.select("app_log", "select=*&order=id.desc&limit=25") : Promise.resolve([]),
-    db.select("app_schedule", "select=user_id,day,shift&day=gte." + rng.from + "&day=lte." + rng.to + "&order=day.asc"),
+  const [clinics, users, materials, open, done, settings, expenses, log, sched] = await Promise.all([
+    db.select("app_clinics", "select=name&id=eq." + q(user.clinic_id) + "&limit=1"),
+    db.select("app_users", "select=id,name,username,role,shift&order=id.asc&" + w),
+    db.select("app_materials", "select=*&order=id.asc&" + w),
+    db.select("app_notes", "select=*&done=eq.false&order=id.asc&" + w),
+    db.select("app_notes", "select=*&done=eq.true&order=done_at.desc&limit=30&" + w),
+    db.select("app_settings", "select=*&" + w),
+    admin ? db.select("app_expenses", "select=*&order=month.asc&" + w) : Promise.resolve([]),
+    admin ? db.select("app_log", "select=*&order=id.desc&limit=25&" + w) : Promise.resolve([]),
+    db.select("app_schedule", "select=user_id,day,shift&day=gte." + rng.from + "&day=lte." + rng.to + "&order=day.asc&" + w),
   ]);
   const set = {};
   settings.forEach((s) => (set[s.key] = s.value));
@@ -419,6 +520,7 @@ async function stateFor(user) {
     exp[e.month] = { tok: Number(e.tok), voda: Number(e.voda), zaplati: Number(e.zaplati), osig: Number(e.osig || 0), danaci: Number(e.danaci || 0), drugi: Number(e.drugi || 0), dni: e.dni };
   });
   return finish({
+    clinic: clinics[0] ? clinics[0].name : "",
     me: { id: user.id, name: user.name, user: user.username, role: user.role, shift: user.shift },
     users: users.map((u) => ({ id: u.id, name: u.name, user: admin ? u.username : "", role: u.role, shift: u.shift })),
     materials: mats,
@@ -435,27 +537,29 @@ async function stateFor(user) {
 /* ---------------- помощни действия ---------------- */
 
 async function log(user, action, detail) {
+  if (!user) return;
   try {
-    await db.insert("app_log", { user_id: user ? user.id : null, user_name: user ? user.name : "", action, detail: detail || {} });
+    await db.insert("app_log", { clinic_id: user.clinic_id, user_id: user.id, user_name: user.name, action, detail: detail || {} });
   } catch (e) {
     console.error("log failed", e && e.code);
   }
 }
 
-async function setSetting(key, value) {
-  await db.upsert("app_settings", { key, value }, "key");
+async function setSetting(cid, key, value) {
+  await db.upsert("app_settings", { clinic_id: cid, key, value }, "clinic_id,key");
 }
 
-async function getOrder() {
-  const r = await db.select("app_settings", "select=*&key=eq.order&limit=1");
+async function getOrder(cid) {
+  const r = await db.select("app_settings", "select=*&key=eq.order&clinic_id=eq." + q(cid) + "&limit=1");
   return r[0] && Array.isArray(r[0].value) ? r[0].value.slice() : [];
 }
 
 // Безопасна промяна на количество: сравнява старата стойност и опитва пак, ако друг телефон е променил междувременно.
-async function adjustStock(id, dq, du, expiry, byPack, setPack) {
+// Винаги в рамките на един кабинет (cid): чужд материал не може да се пипне дори по познат номер.
+async function adjustStock(cid, id, dq, du, expiry, byPack, setPack) {
   for (let i = 0; i < 14; i++) {
     if (i > 0) await new Promise((r) => setTimeout(r, Math.random() * 15 * i));
-    const rows = await db.select("app_materials", "select=*&id=eq." + q(id) + "&limit=1");
+    const rows = await db.select("app_materials", "select=*&id=eq." + q(id) + "&clinic_id=eq." + q(cid) + "&limit=1");
     const m = rows[0];
     if (!m) throw new ApiError("not_found", 404);
     // „Отворих опаковка“ сваля цяла опаковка (ако е известно колко бройки има в нея), а не само една бройка.
@@ -466,7 +570,7 @@ async function adjustStock(id, dq, du, expiry, byPack, setPack) {
     const patch = { qty: nq, use_count: Math.max(0, m.use_count + du), updated_at: new Date().toISOString() };
     if (expiry) patch.expiry = expiry;
     if (setPack) patch.pack = setPack;
-    const upd = await db.update("app_materials", "id=eq." + q(id) + "&qty=eq." + q(m.qty), patch);
+    const upd = await db.update("app_materials", "id=eq." + q(id) + "&clinic_id=eq." + q(cid) + "&qty=eq." + q(m.qty), patch);
     if (upd.length) return upd[0];
   }
   throw new ApiError("busy", 409);
@@ -476,7 +580,7 @@ async function createUser(o) {
   const salt = randomBytes(16).toString("hex");
   const hash = await hashPw(o.pw, salt);
   try {
-    const r = await db.insert("app_users", { name: o.name, username: o.username, role: o.role, shift: o.shift, pw_salt: salt, pw_hash: hash });
+    const r = await db.insert("app_users", { clinic_id: o.clinic_id, name: o.name, username: o.username, role: o.role, shift: o.shift, pw_salt: salt, pw_hash: hash });
     return r[0];
   } catch (e) {
     if (e instanceof ApiError && e.code === "conflict") throw new ApiError("taken", 409);
@@ -489,29 +593,44 @@ const DEMO = [
   ["Композит A2", 8, 3, 5], ["Игли къси", 25, 10, 4], ["Памучни ролки", 60, 30, 3],
 ];
 
-async function seedDemo() {
-  await db.insert("app_materials", DEMO.map((d) => ({ name: d[0], name_key: d[0].toLowerCase(), qty: d[1], min_qty: d[2], use_count: d[3] })));
+async function seedDemo(cid) {
+  await db.insert("app_materials", DEMO.map((d) => ({ clinic_id: cid, name: d[0], name_key: d[0].toLowerCase(), qty: d[1], min_qty: d[2], use_count: d[3] })));
   await db.upsert("app_expenses", [
-    { month: "2026-01", tok: 158, voda: 49, zaplati: 3272, drugi: 215, dni: 21 },
-    { month: "2026-02", tok: 174, voda: 46, zaplati: 3272, drugi: 194, dni: 20 },
-  ], "month");
-  await db.upsert("app_settings", [{ key: "demo", value: true }, { key: "order", value: [] }], "key");
+    { clinic_id: cid, month: "2026-01", tok: 158, voda: 49, zaplati: 3272, drugi: 215, dni: 21 },
+    { clinic_id: cid, month: "2026-02", tok: 174, voda: 46, zaplati: 3272, drugi: 194, dni: 20 },
+  ], "clinic_id,month");
+  await db.upsert("app_settings", [{ clinic_id: cid, key: "demo", value: true }, { clinic_id: cid, key: "order", value: [] }], "clinic_id,key");
 }
 
 /* ---------------- действията ---------------- */
 
 const open = {
-  async setup(c) {
-    const have = await db.select("app_users", "select=id&limit=1");
-    if (have.length) throw new ApiError("setup_done", 409);
-    const user = await createUser({ name: str(c.body.name, 1, 80), username: uname(c.body.user), role: "admin", shift: "none", pw: pass(c.body.pw) });
-    const first = await db.select("app_users", "select=id&order=id.asc&limit=1");
-    if (first[0] && first[0].id !== user.id) {
-      await db.remove("app_users", "id=eq." + q(user.id));
-      throw new ApiError("setup_done", 409);
+  // Нов кабинет (фирма) със свой администратор. Всеки кабинет е отделен: профили, материали, бележки, разходи.
+  async registerclinic(c) {
+    const clinicName = str(c.body.clinic, 2, 60).replace(/\s+/g, " ");
+    if (/[\u0000-\u001f]/.test(clinicName)) throw new ApiError("bad_input", 400);
+    const adminName = str(c.body.name, 1, 80);
+    const username = uname(c.body.user);
+    const pw = pass(c.body.pw);
+    const since = new Date(Date.now() - 3600 * 1000).toISOString();
+    const recent = await db.select("app_clinics", "select=id&created_at=gte." + since + "&limit=" + (MAX_NEW_CLINICS + 1));
+    if (recent.length > MAX_NEW_CLINICS) throw new ApiError("too_many", 429);
+    let clinic;
+    try {
+      clinic = (await db.insert("app_clinics", { name: clinicName, name_key: clinicKey(clinicName) }))[0];
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "conflict") throw new ApiError("clinic_taken", 409);
+      throw e;
     }
-    await seedDemo();
-    await log(user, "setup", {});
+    let user;
+    try {
+      user = await createUser({ clinic_id: clinic.id, name: adminName, username, role: "admin", shift: "none", pw });
+      if (c.body.demo === true) await seedDemo(clinic.id);
+    } catch (e) {
+      try { await db.remove("app_clinics", "id=eq." + q(clinic.id)); } catch (e2) {}
+      throw e;
+    }
+    await log(user, "register", { clinic: clinicName });
     c.user = user;
     c.cookies.push(sessionCookie(c.req, user));
   },
@@ -519,7 +638,19 @@ const open = {
   async login(c) {
     const username = uname(c.body.user);
     const pw = String(c.body.pw == null ? "" : c.body.pw).slice(0, 200);
-    const r = await db.select("app_users", "select=*&username=eq." + q(username) + "&limit=1");
+    const given = c.body.clinic == null ? "" : String(c.body.clinic).trim();
+    let clinicId = null;
+    if (given) {
+      const cl = (await db.select("app_clinics", "select=id&name_key=eq." + q(clinicKey(given)) + "&limit=1"))[0];
+      if (!cl) {
+        await hashPw(pw, "x");
+        throw new ApiError("login", 401);
+      }
+      clinicId = cl.id;
+    }
+    const r = await db.select("app_users", "select=*&username=eq." + q(username) + (clinicId ? "&clinic_id=eq." + q(clinicId) : "") + "&limit=2");
+    // Същото име има в няколко кабинета: питаме в кой.
+    if (!clinicId && r.length > 1) throw new ApiError("need_clinic", 400);
     const u = r[0];
     if (!u) {
       await hashPw(pw, "x"); // да не личи по времето дали има такъв потребител
@@ -545,23 +676,26 @@ const open = {
 
 const secured = {
   async open(c) {
-    const m = await adjustStock(int(c.body.id, 1, 1e15), -1, +1, "", true);
+    const m = await adjustStock(c.user.clinic_id, int(c.body.id, 1, 1e15), -1, +1, "", true);
     await log(c.user, "open", { name: m.name });
   },
   async undo(c) {
-    const m = await adjustStock(int(c.body.id, 1, 1e15), +1, -1, "", true);
+    const m = await adjustStock(c.user.clinic_id, int(c.body.id, 1, 1e15), +1, -1, "", true);
     await log(c.user, "undo", { name: m.name });
   },
   async toorder(c) {
+    const cid = c.user.clinic_id;
     const id = int(c.body.id, 1, 1e15);
-    const o = await getOrder();
+    const has = await db.select("app_materials", "select=id&id=eq." + q(id) + "&clinic_id=eq." + q(cid) + "&limit=1");
+    if (!has.length) throw new ApiError("not_found", 404);
+    const o = await getOrder(cid);
     if (o.indexOf(id) < 0) {
       o.push(id);
-      await setSetting("order", o);
+      await setSetting(cid, "order", o);
     }
   },
-  async clearorder() {
-    await setSetting("order", []);
+  async clearorder(c) {
+    await setSetting(c.user.clinic_id, "order", []);
   },
   async addmat(c) {
     const name = str(c.body.name, 1, 80);
@@ -575,7 +709,7 @@ const secured = {
     const min = int(Math.max(0, Math.floor(Number(c.body.min) || 0)), 0, 1e6);
     let row;
     try {
-      row = (await db.insert("app_materials", { name, name_key: name.toLowerCase(), qty, min_qty: min, pack, price, use_count: 0 }))[0];
+      row = (await db.insert("app_materials", { clinic_id: c.user.clinic_id, name, name_key: name.toLowerCase(), qty, min_qty: min, pack, price, use_count: 0 }))[0];
     } catch (e) {
       if (e instanceof ApiError && e.code === "conflict") throw new ApiError("dup", 409);
       throw e;
@@ -584,13 +718,14 @@ const secured = {
     await log(c.user, "addmat", { name });
   },
   async setqty(c) {
+    const cid = c.user.clinic_id;
     const id = int(c.body.id, 1, 1e15);
     // Празно/липсващо число не бива да става тихо 0.
     if (c.body.qty === null || c.body.qty === undefined || typeof c.body.qty === "boolean" || String(c.body.qty).trim() === "") throw new ApiError("bad_input", 400);
     const qty = int(c.body.qty, 0, 1e6);
-    const old = (await db.select("app_materials", "select=id,name,qty&id=eq." + q(id) + "&limit=1"))[0];
+    const old = (await db.select("app_materials", "select=id,name,qty&id=eq." + q(id) + "&clinic_id=eq." + q(cid) + "&limit=1"))[0];
     if (!old) throw new ApiError("not_found", 404);
-    const rows = await db.update("app_materials", "id=eq." + q(id), { qty, updated_at: new Date().toISOString() });
+    const rows = await db.update("app_materials", "id=eq." + q(id) + "&clinic_id=eq." + q(cid), { qty, updated_at: new Date().toISOString() });
     if (!rows[0]) throw new ApiError("not_found", 404);
     await log(c.user, "setqty", { name: old.name, from: old.qty, to: qty });
   },
@@ -600,7 +735,7 @@ const secured = {
     const pack = byPack ? int(c.body.pack, 1, 100000) : 0;
     const qty = int(byPack ? n * pack : n, 1, 1000000);
     const exp = c.body.exp ? str(c.body.exp, 1, 20) : "";
-    const m = await adjustStock(int(c.body.id, 1, 1e15), qty, 0, exp, false, byPack ? pack : 0);
+    const m = await adjustStock(c.user.clinic_id, int(c.body.id, 1, 1e15), qty, 0, exp, false, byPack ? pack : 0);
     await log(c.user, "delivery", byPack ? { name: m.name, qty, packs: n, pack } : { name: m.name, qty });
   },
   async exsave(c) {
@@ -608,61 +743,65 @@ const secured = {
     const month = String(c.body.month || "");
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ApiError("bad_input", 400);
     await db.upsert("app_expenses", {
-      month, tok: num(c.body.tok, 0, 1e9), voda: num(c.body.voda, 0, 1e9), zaplati: num(c.body.zaplati, 0, 1e9),
+      clinic_id: c.user.clinic_id, month, tok: num(c.body.tok, 0, 1e9), voda: num(c.body.voda, 0, 1e9), zaplati: num(c.body.zaplati, 0, 1e9),
       osig: num(c.body.osig == null ? 0 : c.body.osig, 0, 1e9), danaci: num(c.body.danaci == null ? 0 : c.body.danaci, 0, 1e9),
       drugi: num(c.body.drugi, 0, 1e9), dni: int(c.body.dni, 1, 31), updated_at: new Date().toISOString(),
-    }, "month");
+    }, "clinic_id,month");
     await log(c.user, "exsave", { month });
   },
   async sendnote(c) {
     await db.insert("app_notes", {
-      note_text: str(c.body.text, 1, 1000), to_who: oneOf(c.body.to, TO),
+      clinic_id: c.user.clinic_id, note_text: str(c.body.text, 1, 1000), to_who: oneOf(c.body.to, TO),
       by_id: c.user.id, by_name: c.user.name, by_shift: c.user.shift, at: Date.now(),
     });
   },
   async notedone(c) {
+    const w = cw(c.user);
     const id = int(c.body.id, 1, 1e15);
-    const n = (await db.select("app_notes", "select=*&id=eq." + q(id) + "&limit=1"))[0];
+    const n = (await db.select("app_notes", "select=*&id=eq." + q(id) + "&" + w + "&limit=1"))[0];
     if (!n) throw new ApiError("not_found", 404);
     const done = !n.done;
-    await db.update("app_notes", "id=eq." + q(id), { done, done_by_name: done ? c.user.name : "", done_at: done ? Date.now() : 0 });
+    await db.update("app_notes", "id=eq." + q(id) + "&" + w, { done, done_by_name: done ? c.user.name : "", done_at: done ? Date.now() : 0 });
   },
   async notedel(c) {
+    const w = cw(c.user);
     const id = int(c.body.id, 1, 1e15);
-    const n = (await db.select("app_notes", "select=*&id=eq." + q(id) + "&limit=1"))[0];
+    const n = (await db.select("app_notes", "select=*&id=eq." + q(id) + "&" + w + "&limit=1"))[0];
     if (!n) return;
     if (c.user.role !== "admin" && n.by_id !== c.user.id) throw new ApiError("forbidden", 403);
-    await db.remove("app_notes", "id=eq." + q(id));
+    await db.remove("app_notes", "id=eq." + q(id) + "&" + w);
   },
   async addprofile(c) {
     needRole(c.user, ["admin"]);
     const name = str(c.body.name, 1, 80);
     await createUser({
-      name, username: uname(c.body.user), role: oneOf(c.body.role, ROLES),
+      clinic_id: c.user.clinic_id, name, username: uname(c.body.user), role: oneOf(c.body.role, ROLES),
       shift: oneOf(c.body.shift || "none", SHIFTS), pw: pass(c.body.pw),
     });
     await log(c.user, "addprofile", { name });
   },
   async delprofile(c) {
     needRole(c.user, ["admin"]);
+    const w = cw(c.user);
     const id = int(c.body.id, 1, 1e15);
     if (id === c.user.id) throw new ApiError("forbidden", 403);
-    const t = (await db.select("app_users", "select=id,name,role&id=eq." + q(id) + "&limit=1"))[0];
+    const t = (await db.select("app_users", "select=id,name,role&id=eq." + q(id) + "&" + w + "&limit=1"))[0];
     if (!t) return;
     if (t.role === "admin") {
-      const admins = await db.select("app_users", "select=id&role=eq.admin");
+      const admins = await db.select("app_users", "select=id&role=eq.admin&" + w);
       if (admins.length < 2) throw new ApiError("last_admin", 409);
     }
-    await db.remove("app_users", "id=eq." + q(id));
+    await db.remove("app_users", "id=eq." + q(id) + "&" + w);
     await log(c.user, "delprofile", { name: t.name });
   },
   async setshift(c) {
     needRole(c.user, ["admin"]);
     const id = int(c.body.id, 1, 1e15);
-    const rows = await db.update("app_users", "id=eq." + q(id), { shift: oneOf(c.body.shift, SHIFTS) });
+    const rows = await db.update("app_users", "id=eq." + q(id) + "&" + cw(c.user), { shift: oneOf(c.body.shift, SHIFTS) });
     if (rows[0]) await log(c.user, "setshift", { name: rows[0].name });
   },
   async setsched(c) {
+    const cid = c.user.clinic_id;
     const target = c.body.user === undefined || c.body.user === null || c.body.user === "" ? c.user.id : int(c.body.user, 1, 1e15);
     if (target !== c.user.id) needRole(c.user, ["admin"]);
     const list = Array.isArray(c.body.days) ? c.body.days : [c.body.day];
@@ -670,14 +809,14 @@ const secured = {
     const days = Array.from(new Set(list.map(dayStr)));
     const sh = String(c.body.shift || "");
     if (sh === "clear") {
-      await db.remove("app_schedule", "user_id=eq." + q(target) + "&day=in.(" + days.join(",") + ")");
+      await db.remove("app_schedule", "user_id=eq." + q(target) + "&clinic_id=eq." + q(cid) + "&day=in.(" + days.join(",") + ")");
       return;
     }
     oneOf(sh, ["morning", "afternoon", "full", "off"]);
-    const u = (await db.select("app_users", "select=id,name&id=eq." + q(target) + "&limit=1"))[0];
+    const u = (await db.select("app_users", "select=id,name&id=eq." + q(target) + "&clinic_id=eq." + q(cid) + "&limit=1"))[0];
     if (!u) throw new ApiError("not_found", 404);
     const now = new Date().toISOString();
-    await db.upsert("app_schedule", days.map((d) => ({ user_id: target, day: d, shift: sh, updated_at: now })), "user_id,day");
+    await db.upsert("app_schedule", days.map((d) => ({ clinic_id: cid, user_id: target, day: d, shift: sh, updated_at: now })), "user_id,day");
     if (target !== c.user.id) await log(c.user, "setsched", { name: u.name || "", days: days.length, shift: sh });
   },
   async changepw(c) {
@@ -691,10 +830,11 @@ const secured = {
   },
   async reset(c) {
     needRole(c.user, ["admin"]);
-    await db.remove("app_materials", "id=gt.0");
-    await db.remove("app_expenses", "month=not.is.null");
-    await setSetting("order", []);
-    await setSetting("demo", false);
+    const w = cw(c.user);
+    await db.remove("app_materials", w);
+    await db.remove("app_expenses", w);
+    await setSetting(c.user.clinic_id, "order", []);
+    await setSetting(c.user.clinic_id, "demo", false);
     await log(c.user, "reset", {});
   },
 };
