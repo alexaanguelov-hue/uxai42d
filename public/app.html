@@ -67,6 +67,11 @@ tbody tr:hover{background:var(--bg)}
 .tile strong{font-size:17px}
 .tile:hover{border-color:var(--accent)}
 .tile.warn{border-color:var(--warn-fg)}
+.combo{position:relative}
+.combo-list{position:absolute;left:0;right:0;top:100%;z-index:6;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:4px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.combo-opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.combo-opt:last-child{border-bottom:0}
+.combo-opt:hover,.combo-opt:focus-visible{background:var(--bg)}
 #tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));z-index:5}
 #tabs .in{display:grid;max-width:480px;margin:0 auto}
 #tabs a{text-align:center;padding:14px 1px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;border-top:3px solid transparent;overflow-wrap:anywhere}
@@ -103,15 +108,15 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     pickTitle:'Коя опаковка отвори?', search:'Търсене', searchPh:'Търси материал...', mostUsed:'Най-използвани',
     allAZ:'Всички (А-Я)', results:'Резултати', noMatch:'Няма такъв материал.',
     newName:'Име на нов материал', newQty:'Бройки в момента', newMin:'Минимум (под него предупреждава)',
-    cancel:'Отказ', add:'Добави', newMat:'+ Нов материал', newMatTitle:'Нов материал', newMatHint:'Добави материал, който още го няма в списъка. Могат да го правят всички: администратор, лекари и асистенти.', tileNewMat:'Нов материал', subNewMat:'Добави в списъка', notInList:'Няма го в списъка? Добави нов материал', addedMat:'Добавен материал: {0}',
-    confirm:'Потвърди', opened:'Отворена опаковка: −1', now:'Сега', after:'След',
+    cancel:'Отказ', add:'Добави', newMat:'+ Нов материал', newMatTitle:'Нов материал', newMatHint:'Добави материал, който още го няма в списъка. Могат да го правят всички: администратор, лекари и асистенти.', tileNewMat:'Нов материал', subNewMat:'Добави в списъка', notInList:'Няма го в списъка? Добави нов материал', addedMat:'Добавен материал: {0}', unitKind:'Какво добавяш', unitPiece:'Единични бройки', unitPack:'Опаковки', perPack:'Бройки в една опаковка', howMuch:'Количество', willAdd:'Ще се добавят: {0}', inStockNow:'Сега в наличност: {0} бр.', packOf:'опак. по {0}', searchMat:'Пиши, за да търсиш материал…', noMatchCombo:'Няма такъв материал.', errPack:'Въведи колко бройки има в една опаковка.', priceUnit:'Цена на бройка (€, по желание)', pricePack:'Цена на опаковка (€, по желание)', perPiece:'{0} €/бр.', errPrice:'Въведи цената като число.',
+    confirm:'Потвърди', opened:'Отворена опаковка: −{0}', now:'Сега', after:'След',
     noStock:'В системата няма наличност. Ако е доставка, която не е записана, първо я добави от „Нова доставка“.',
     saved:'Записано', savedMat:'Записано: {0}', remain:'Остават {0} бр.', belowMin:'Под минимума ({0} бр.)',
     alreadyOrder:'Вече е добавен към поръчка.', addOrder:'Добави към поръчка', undo:'Върни последното', toStart:'Към началото',
     undone:'Върнато: {0} пак е {1} бр.', addedOrder:'Добавено към поръчка',
     delivery:'Нова доставка', material:'Материал', chooseMat:'Избери материал', units:'Бройки',
     expiry:'Срок на годност (по желание)', saveDelivery:'Запиши доставката', delivered:'Записано: {0} +{1} бр.',
-    expenses:'Разходи', month:'Месец', elec:'Ток (лв.)', water:'Вода (лв.)', salaries:'Заплати (лв.)', other:'Други разходи (лв.)', osig:'Осигуровки (лв.)', taxes:'Данъци (лв.)', breakdown:'Разбивка за годината', catTok:'Ток', catVoda:'Вода', catZap:'Заплати', catOsig:'Осигуровки', catTax:'Данъци', catOther:'Други разходи',
+    expenses:'Разходи', month:'Месец', elec:'Ток (€)', water:'Вода (€)', salaries:'Заплати (€)', other:'Други разходи (€)', osig:'Осигуровки (€)', taxes:'Данъци (€)', breakdown:'Разбивка за годината', catTok:'Ток', catVoda:'Вода', catZap:'Заплати', catOsig:'Осигуровки', catTax:'Данъци', catOther:'Други разходи',
     workdays:'Работни дни през месеца', saveMonth:'Запиши месеца', toReport:'Годишен отчет →',
     errMonth:'Избери месец.', errDays:'Работните дни трябва да са между 1 и 31.', monthSaved:'Записан месец {0}',
     report:'Годишен отчет {0}', noMonths:'Още няма записани месеци. Въведи първия от екрана „Разходи“.', toExpenses:'Към разходите',
@@ -119,7 +124,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     colMonth:'Месец', colTotal:'Общо', colDay:'На ден', tapEdit:'Докосни месец, за да го редактираш.',
     copyTable:'Копирай таблицата', copied:'Таблицата е копирана', copyFail:'Копирането не успя', copyHead:'Месец\tОбщо\tНа работен ден',
     errName:'Напиши име на материала.', errDup:'Такъв материал вече има в списъка.', addedNoStock:'Добавен. Няма наличност, запиши доставка.',
-    resetDone:'Примерите са изчистени', currency:'лв.',
+    resetDone:'Примерите са изчистени', currency:'€',
     setupTitle:'Първоначална настройка', setupText:'Създай администраторски профил. С него ще добавяш лекари и асистенти.',
     yourName:'Твоето име', username:'Потребителско име', password:'Парола', password2:'Повтори паролата',
     createAdmin:'Създай профил', loginTitle:'Вход', loginBtn:'Влез', errLogin:'Грешно потребителско име или парола.',
@@ -157,15 +162,15 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     pickTitle:'Which package did you open?', search:'Search', searchPh:'Search material...', mostUsed:'Most used',
     allAZ:'All (A–Z)', results:'Results', noMatch:'No such material.',
     newName:'New material name', newQty:'Units now', newMin:'Minimum (warns below it)',
-    cancel:'Cancel', add:'Add', newMat:'+ New material', newMatTitle:'New material', newMatHint:'Add a material that is not in the list yet. Everyone can do this: administrator, doctors and assistants.', tileNewMat:'New material', subNewMat:'Add to the list', notInList:'Not in the list? Add a new material', addedMat:'Material added: {0}',
-    confirm:'Confirm', opened:'Package opened: −1', now:'Now', after:'After',
+    cancel:'Cancel', add:'Add', newMat:'+ New material', newMatTitle:'New material', newMatHint:'Add a material that is not in the list yet. Everyone can do this: administrator, doctors and assistants.', tileNewMat:'New material', subNewMat:'Add to the list', notInList:'Not in the list? Add a new material', addedMat:'Material added: {0}', unitKind:'What are you adding', unitPiece:'Single units', unitPack:'Packages', perPack:'Units in one package', howMuch:'Quantity', willAdd:'Will be added: {0}', inStockNow:'In stock now: {0} pcs', packOf:'pack of {0}', searchMat:'Type to search for a material…', noMatchCombo:'No such material.', errPack:'Enter how many units are in one package.', priceUnit:'Price per unit (€, optional)', pricePack:'Price per package (€, optional)', perPiece:'{0} €/pc', errPrice:'Enter the price as a number.',
+    confirm:'Confirm', opened:'Package opened: −{0}', now:'Now', after:'After',
     noStock:'No stock in the system. If a delivery is not recorded yet, add it first from “New delivery”.',
     saved:'Saved', savedMat:'Saved: {0}', remain:'{0} pcs left', belowMin:'Below minimum ({0} pcs)',
     alreadyOrder:'Already on the order list.', addOrder:'Add to order', undo:'Undo last', toStart:'Back to start',
     undone:'Undone: {0} is back to {1} pcs', addedOrder:'Added to order',
     delivery:'New delivery', material:'Material', chooseMat:'Choose material', units:'Units',
     expiry:'Expiry date (optional)', saveDelivery:'Save delivery', delivered:'Saved: {0} +{1} pcs',
-    expenses:'Expenses', month:'Month', elec:'Electricity (BGN)', water:'Water (BGN)', salaries:'Salaries (BGN)', other:'Other expenses (BGN)', osig:'Social insurance (BGN)', taxes:'Taxes (BGN)', breakdown:'Breakdown for the year', catTok:'Electricity', catVoda:'Water', catZap:'Salaries', catOsig:'Social insurance', catTax:'Taxes', catOther:'Other expenses',
+    expenses:'Expenses', month:'Month', elec:'Electricity (€)', water:'Water (€)', salaries:'Salaries (€)', other:'Other expenses (€)', osig:'Social insurance (€)', taxes:'Taxes (€)', breakdown:'Breakdown for the year', catTok:'Electricity', catVoda:'Water', catZap:'Salaries', catOsig:'Social insurance', catTax:'Taxes', catOther:'Other expenses',
     workdays:'Working days in the month', saveMonth:'Save month', toReport:'Yearly report →',
     errMonth:'Choose a month.', errDays:'Working days must be between 1 and 31.', monthSaved:'Month saved: {0}',
     report:'Yearly report {0}', noMonths:'No months recorded yet. Enter the first one on the “Expenses” screen.', toExpenses:'Go to expenses',
@@ -173,7 +178,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     colMonth:'Month', colTotal:'Total', colDay:'Per day', tapEdit:'Tap a month to edit it.',
     copyTable:'Copy table', copied:'Table copied', copyFail:'Copy failed', copyHead:'Month\tTotal\tPer working day',
     errName:'Enter a material name.', errDup:'This material is already in the list.', addedNoStock:'Added. No stock yet, record a delivery.',
-    resetDone:'Examples cleared', currency:'BGN',
+    resetDone:'Examples cleared', currency:'€',
     setupTitle:'First-time setup', setupText:'Create the administrator profile. You will use it to add doctors and assistants.',
     yourName:'Your name', username:'Username', password:'Password', password2:'Repeat password',
     createAdmin:'Create profile', loginTitle:'Sign in', loginBtn:'Sign in', errLogin:'Wrong username or password.',
@@ -269,12 +274,15 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     return true;
   }
 
-  var sel=null, pickDraft=null, q='', delId=null;
+  var sel=null, pickDraft=null, q='', delId=null, dd=null;
 
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function mat(id){return S.materials.filter(function(m){return m.id===id})[0]}
+  function packStep(m){return m.pack>1?m.pack:1}
+  function priceHint(m){return m.price!=null?' <span class="muted">· '+esc(t('perPiece',(+m.price).toLocaleString(S.lang==='bg'?'bg-BG':'en-US',{minimumFractionDigits:2,maximumFractionDigits:4})))+'</span>':''}
+  function packHint(m){return m.pack>1?' <span class="muted">· '+esc(t('packOf',m.pack))+'</span>':''}
   function isLow(m){return m.qty<m.min}
-  function money(n){return Math.round(n).toLocaleString(S.lang==='bg'?'bg-BG':'en-US')+' '+t('currency')}
+  function money(n){return (Math.round(n*100)/100).toLocaleString(S.lang==='bg'?'bg-BG':'en-US',{maximumFractionDigits:2})+' '+t('currency')}
   function go(h){location.hash=h}
   function gotoHash(h){if(location.hash==='#'+h)render();else location.hash='#'+h}
   function val(id){var e=document.getElementById(id);return e?e.value:''}
@@ -321,7 +329,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
          ' <button class="back" style="font-size:14px;text-decoration:underline" data-act="clearorder">'+esc(t('clear'))+'</button></div>';
     }
     h+='<div><h2>'+esc(t('allMaterials'))+'</h2>'+(all.length?all.map(function(m){
-      return '<div class="row"><span class="name">'+esc(m.name)+'</span><span><span class="qty">'+m.qty+' '+esc(t('pcs'))+'</span><span class="chip '+(isLow(m)?'low':'ok')+'">'+esc(isLow(m)?t('lowChip'):t('okChip'))+'</span></span></div>';
+      return '<div class="row"><span class="name">'+esc(m.name)+packHint(m)+priceHint(m)+'</span><span><span class="qty">'+m.qty+' '+esc(t('pcs'))+'</span><span class="chip '+(isLow(m)?'low':'ok')+'">'+esc(isLow(m)?t('lowChip'):t('okChip'))+'</span></span></div>';
     }).join(''):'<p class="muted">'+esc(t('noMaterials'))+'</p>')+'</div>';
     h+='<div class="spacer"></div><button class="btn primary big" data-go="pick">'+esc(t('openPack'))+'</button>';
     return h;
@@ -366,7 +374,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     var list=S.materials.filter(function(m){return !ql||m.name.toLowerCase().indexOf(ql)>-1});
     var top=ql?[]:S.materials.slice().sort(function(a,b){return b.use-a.use}).slice(0,4);
     var rest=list.filter(function(m){return top.indexOf(m)<0}).sort(function(a,b){return a.name.localeCompare(b.name,S.lang)});
-    function r(m){return '<button class="row" data-pick="'+m.id+'"><span class="name">'+esc(m.name)+'</span><span class="qty">'+m.qty+' '+esc(t('pcs'))+'</span></button>'}
+    function r(m){return '<button class="row" data-pick="'+m.id+'"><span class="name">'+esc(m.name)+packHint(m)+'</span><span class="qty">'+m.qty+' '+esc(t('pcs'))+'</span></button>'}
     var h=bar(t('pickTitle'),'start');
     h+='<div class="field"><label for="search">'+esc(t('search'))+'</label><input id="search" type="search" placeholder="'+esc(t('searchPh'))+'" value="'+esc(q)+'"></div>';
     if(top.length)h+='<div><h2>'+esc(t('mostUsed'))+'</h2>'+top.map(r).join('')+'</div>';
@@ -384,9 +392,9 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
 
   function confirmScr(){
     var m=mat(sel); if(!m){go('home');return ''}
-    var after=Math.max(0,m.qty-1);
+    var step=packStep(m),after=Math.max(0,m.qty-step);
     return bar(t('confirm'),'pick')+
-      '<div class="card center"><h1 style="margin:0;font-size:26px">'+esc(m.name)+'</h1><div class="muted">'+esc(t('opened'))+'</div>'+
+      '<div class="card center"><h1 style="margin:0;font-size:26px">'+esc(m.name)+'</h1><div class="muted">'+esc(t('opened',step))+'</div>'+
       '<div class="compare"><div><small>'+esc(t('now'))+'</small><b>'+m.qty+'</b></div><div class="arrow">→</div><div><small>'+esc(t('after'))+'</small><b>'+after+'</b></div></div>'+
       (m.qty<1?'<p class="err">'+esc(t('noStock'))+'</p>':'')+'</div>'+
       '<div class="spacer"></div><button class="btn primary big" data-act="confirm"'+(m.qty<1?' disabled':'')+'>'+esc(t('confirm'))+'</button><button class="btn secondary" data-go="pick">'+esc(t('cancel'))+'</button>';
@@ -405,12 +413,16 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
 
   function delivery(){
+    var d=dd||(dd={id:null,text:'',unit:'piece',qty:'',pack:'',exp:''});
+    var m=d.id?mat(d.id):null;
     return bar(t('delivery'),'start')+
-      '<div class="field"><label for="dm">'+esc(t('material'))+'</label><select id="dm"><option value="">'+esc(t('chooseMat'))+'</option>'+
-      S.materials.slice().sort(function(a,b){return b.use-a.use}).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'+
+      '<div class="field"><label for="dm">'+esc(t('material'))+'</label><div class="combo"><input id="dm" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dm-list" placeholder="'+esc(t('searchMat'))+'" value="'+esc(d.text)+'"><div class="combo-list" id="dm-list" role="listbox" hidden></div></div><div class="muted" id="dm-info" style="margin-top:4px">'+(m?esc(t('inStockNow',m.qty))+(m.pack>1?' · '+esc(t('packOf',m.pack)):''):'')+'</div></div>'+
       '<div class="field"><button class="btn secondary small" data-go="newmat">'+esc(t('notInList'))+'</button></div>'+
-      '<div class="field"><label for="dq">'+esc(t('units'))+'</label><input id="dq" type="number" min="1" inputmode="numeric" placeholder="0"></div>'+
-      '<div class="field"><label for="de">'+esc(t('expiry'))+'</label><input id="de" type="date"></div>'+
+      '<div class="field"><label for="du">'+esc(t('unitKind'))+'</label><select id="du"><option value="piece"'+(d.unit==='piece'?' selected':'')+'>'+esc(t('unitPiece'))+'</option><option value="pack"'+(d.unit==='pack'?' selected':'')+'>'+esc(t('unitPack'))+'</option></select></div>'+
+      '<div class="field"><label for="dq">'+esc(t('howMuch'))+'</label><input id="dq" type="number" min="1" inputmode="numeric" placeholder="0" value="'+esc(d.qty)+'"></div>'+
+      '<div class="field" id="dp-wrap"'+(d.unit==='pack'?'':' hidden')+'><label for="dp">'+esc(t('perPack'))+'</label><input id="dp" type="number" min="1" inputmode="numeric" placeholder="1" value="'+esc(d.pack)+'"></div>'+
+      '<p class="muted" id="dsum" style="margin:0" hidden></p>'+
+      '<div class="field"><label for="de">'+esc(t('expiry'))+'</label><input id="de" type="date" value="'+esc(d.exp)+'"></div>'+
       '<div class="spacer"></div><button class="btn primary big" id="dsave" data-act="dsave" disabled>'+esc(t('saveDelivery'))+'</button>';
   }
 
@@ -418,7 +430,10 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     return bar(t('newMatTitle'),'start')+
       '<p class="muted" style="margin:0">'+esc(t('newMatHint'))+'</p>'+
       '<div class="field"><label for="nm-name">'+esc(t('newName'))+'</label><input id="nm-name" autocomplete="off"></div>'+
-      '<div class="field"><label for="nm-qty">'+esc(t('newQty'))+'</label><input id="nm-qty" type="number" min="0" inputmode="numeric" value="1"></div>'+
+      '<div class="field"><label for="nm-unit">'+esc(t('unitKind'))+'</label><select id="nm-unit"><option value="piece">'+esc(t('unitPiece'))+'</option><option value="pack">'+esc(t('unitPack'))+'</option></select></div>'+
+      '<div class="field"><label for="nm-qty">'+esc(t('howMuch'))+'</label><input id="nm-qty" type="number" min="0" inputmode="numeric" value="1"></div>'+
+      '<div class="field" id="nm-pack-wrap" hidden><label for="nm-pack">'+esc(t('perPack'))+'</label><input id="nm-pack" type="number" min="1" inputmode="numeric" value="1"></div>'+
+      '<div class="field"><label for="nm-price" id="nm-price-l">'+esc(t('priceUnit'))+'</label><input id="nm-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>'+
       '<div class="field"><label for="nm-min">'+esc(t('newMin'))+'</label><input id="nm-min" type="number" min="0" inputmode="numeric" value="2"></div>'+
       '<p class="err" id="nm-err" hidden></p><div class="spacer"></div><button class="btn primary big" data-act="newmatsave" data-enter>'+esc(t('add'))+'</button>';
   }
@@ -575,12 +590,62 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       }).join('');
     }
   }
-  window.addEventListener('hashchange',function(){if((location.hash||'#start')!=='#pick'){q='';pickDraft=null}delId=null;render();window.scrollTo(0,0)});
+  window.addEventListener('hashchange',function(){if((location.hash||'#start')!=='#pick'){q='';pickDraft=null}if((location.hash||'#start')!=='#delivery')dd=null;delId=null;render();window.scrollTo(0,0)});
 
   function wireDelivery(){
-    var m=document.getElementById('dm'),qn=document.getElementById('dq'),b=document.getElementById('dsave');
-    function chk(){b.disabled=!(m.value&&+qn.value>0)}
-    m.addEventListener('change',chk);qn.addEventListener('input',chk);
+    var d=dd||(dd={id:null,text:'',unit:'piece',qty:'',pack:'',exp:''});
+    var inp=document.getElementById('dm'),list=document.getElementById('dm-list'),info=document.getElementById('dm-info'),
+        un=document.getElementById('du'),qn=document.getElementById('dq'),pk=document.getElementById('dp'),pw=document.getElementById('dp-wrap'),
+        ex=document.getElementById('de'),sm=document.getElementById('dsum'),b=document.getElementById('dsave');
+    function total(){var n=Math.floor(+qn.value||0);return d.unit==='pack'?n*Math.floor(+pk.value||0):n}
+    function showInfo(){var m=d.id?mat(d.id):null;info.textContent=m?(t('inStockNow',m.qty)+(m.pack>1?' · '+t('packOf',m.pack):'')):''}
+    function chk(){
+      d.text=inp.value;d.unit=un.value;d.qty=qn.value;d.pack=pk.value;d.exp=ex.value;
+      pw.hidden=d.unit!=='pack';
+      var tt=total(),n=Math.floor(+qn.value||0);
+      if(n>0&&tt>0){sm.hidden=false;sm.textContent=t('willAdd',d.unit==='pack'?n+' × '+Math.floor(+pk.value)+' = '+tt+' '+t('pcs'):n+' '+t('pcs'))}
+      else sm.hidden=true;
+      b.disabled=!(d.id&&mat(d.id)&&tt>0);
+    }
+    function fill(){
+      var ql=inp.value.trim().toLowerCase();
+      var items=S.materials.filter(function(m){return !ql||m.name.toLowerCase().indexOf(ql)>-1}).sort(function(a,b2){return b2.use-a.use}).slice(0,40);
+      list.innerHTML=items.length?items.map(function(m){return '<button type="button" class="combo-opt" role="option" data-combo="'+m.id+'"><span>'+esc(m.name)+'</span><span class="muted">'+m.qty+' '+esc(t('pcs'))+'</span></button>'}).join(''):'<div class="combo-opt muted">'+esc(t('noMatchCombo'))+'</div>';
+      list.hidden=false;inp.setAttribute('aria-expanded','true');
+    }
+    function closeList(){list.hidden=true;inp.setAttribute('aria-expanded','false')}
+    function choose(id){
+      var m=mat(id);if(!m)return;
+      d.id=id;inp.value=m.name;
+      if(d.unit==='pack'&&m.pack>1&&!pk.value)pk.value=m.pack;
+      closeList();showInfo();chk();
+    }
+    inp.addEventListener('focus',fill);
+    inp.addEventListener('click',fill);
+    inp.addEventListener('input',function(){
+      var v=inp.value.trim().toLowerCase();
+      var exact=S.materials.filter(function(m){return m.name.toLowerCase()===v})[0];
+      d.id=exact?exact.id:null;
+      showInfo();fill();chk();
+    });
+    inp.addEventListener('keydown',function(ev){
+      if(ev.key==='Escape')closeList();
+      if(ev.key==='Enter'){
+        ev.preventDefault();
+        var first=list.querySelector('[data-combo]');
+        if(!d.id&&first)choose(+first.dataset.combo);else closeList();
+      }
+    });
+    list.addEventListener('click',function(ev){
+      var bt=ev.target.closest('[data-combo]');
+      if(bt)choose(+bt.dataset.combo);
+    });
+    un.addEventListener('change',function(){
+      if(un.value==='pack'&&d.id&&!pk.value){var m=mat(d.id);if(m&&m.pack>1)pk.value=m.pack}
+      chk();
+    });
+    qn.addEventListener('input',chk);pk.addEventListener('input',chk);ex.addEventListener('change',chk);
+    showInfo();chk();
   }
 
   /* ---------- Actions ---------- */
@@ -589,6 +654,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   });
   var ONE_AT_A_TIME=['setup','login','confirm','dsave','newsave','newmatsave','exsave','addprofile','sendnote','changepw'];
   document.addEventListener('click',function(ev){
+    if(!ev.target.closest('.combo')){var cl_=document.getElementById('dm-list');if(cl_&&!cl_.hidden){cl_.hidden=true;var ci_=document.getElementById('dm');if(ci_)ci_.setAttribute('aria-expanded','false')}}
     var t_=ev.target.closest('[data-go],[data-pick],[data-act],[data-month],[data-del],[data-notedone],[data-notedel]');
     if(!t_)return;
     if(t_.dataset.go){go(t_.dataset.go);return}
@@ -670,16 +736,20 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
         if(!nm||nm.qty<1){toast(t('addedNoStock'));render()}else go('confirm');
       });
     }else if(a==='newmatsave'){
-      var nmn=val('nm-name').trim(),nmq=Math.floor(+val('nm-qty')||0),nmm=Math.floor(+val('nm-min')||0);
+      var nmn=val('nm-name').trim(),nmq=Math.floor(+val('nm-qty')||0),nmm=Math.floor(+val('nm-min')||0),nmu=val('nm-unit')==='pack',nmp=Math.floor(+val('nm-pack')||0),nmpr=val('nm-price').trim();
       if(!nmn){showErr('nm-err',t('errName'));return}
-      act('addmat',{name:nmn,qty:Math.max(0,nmq),min:Math.max(0,nmm)}).then(function(j){
+      if(nmu&&!(nmp>0)){showErr('nm-err',t('errPack'));return}
+      if(nmpr!==''&&!(+nmpr>=0)){showErr('nm-err',t('errPrice'));return}
+      act('addmat',{name:nmn,qty:Math.max(0,nmq),min:Math.max(0,nmm),unit:nmu?'pack':'piece',pack:nmu?nmp:undefined,price:nmpr===''?undefined:+nmpr}).then(function(j){
         if(!j.ok){showErr('nm-err',errMsg(j.error));return}
         toast(t('addedMat',nmn));go('home');
       });
     }else if(a==='dsave'){
-      var did=+val('dm'),dn=Math.round(+val('dq')),exp=val('de');
-      var mm=mat(did);if(!mm||!(dn>0))return;
-      act('delivery',{id:did,qty:dn,exp:exp}).then(function(j){if(j.ok){toast(t('delivered',mm.name,dn));go('home')}else toast(errMsg(j.error))});
+      var d_=dd;if(!d_||!d_.id)return;
+      var mm=mat(d_.id),dn=Math.floor(+d_.qty||0),dpk=Math.floor(+d_.pack||0),byp=d_.unit==='pack';
+      if(!mm||!(dn>0)||(byp&&!(dpk>0)))return;
+      var tot=byp?dn*dpk:dn;
+      act('delivery',{id:d_.id,qty:dn,unit:byp?'pack':'piece',pack:byp?dpk:undefined,exp:d_.exp}).then(function(j){if(j.ok){dd=null;toast(t('delivered',mm.name,tot));go('home')}else toast(errMsg(j.error))});
     }else if(a==='exsave'){
       var mo=val('ex-m');
       if(!mo){showErr('exerr',t('errMonth'));return}
@@ -692,7 +762,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       });
     }else if(a==='copytable'){
       var keys=Object.keys(S.expenses).sort(),lines=[t('copyHead')];
-      keys.forEach(function(k){var e=S.expenses[k],tt=expTotal(e);lines.push(k+'\t'+tt+'\t'+(e.dni?Math.round(tt/e.dni):''))});
+      keys.forEach(function(k){var e=S.expenses[k],tt=expTotal(e);lines.push(k+'\t'+tt+'\t'+(e.dni?Math.round(tt/e.dni*100)/100:''))});
       try{navigator.clipboard.writeText(lines.join('\n')).then(function(){toast(t('copied'))},function(){toast(t('copyFail'))})}catch(e){toast(t('copyFail'))}
     }else if(a==='reset'){
       act('reset').then(function(j){render();toast(j.ok?t('resetDone'):errMsg(j.error))});
@@ -704,6 +774,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   document.addEventListener('change',function(ev){
     if(ev.target.id==='ex-m'){S.curMonth=ev.target.value;save();render()}
     else if(ev.target.id==='lang'){S.lang=ev.target.value;save();render()}
+    else if(ev.target.id==='nm-unit'){var nw=document.getElementById('nm-pack-wrap');if(nw)nw.hidden=ev.target.value!=='pack';var pl_=document.getElementById('nm-price-l');if(pl_)pl_.textContent=t(ev.target.value==='pack'?'pricePack':'priceUnit')}
     else if(ev.target.dataset&&ev.target.dataset.shiftuser){
       act('setshift',{id:+ev.target.dataset.shiftuser,shift:ev.target.value}).then(function(j){render();if(!j.ok)toast(errMsg(j.error))});
     }
