@@ -103,7 +103,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     pickTitle:'Коя опаковка отвори?', search:'Търсене', searchPh:'Търси материал...', mostUsed:'Най-използвани',
     allAZ:'Всички (А-Я)', results:'Резултати', noMatch:'Няма такъв материал.',
     newName:'Име на нов материал', newQty:'Бройки в момента', newMin:'Минимум (под него предупреждава)',
-    cancel:'Отказ', add:'Добави', newMat:'+ Нов материал',
+    cancel:'Отказ', add:'Добави', newMat:'+ Нов материал', newMatTitle:'Нов материал', newMatHint:'Добави материал, който още го няма в списъка. Могат да го правят всички: администратор, лекари и асистенти.', tileNewMat:'Нов материал', subNewMat:'Добави в списъка', notInList:'Няма го в списъка? Добави нов материал', addedMat:'Добавен материал: {0}',
     confirm:'Потвърди', opened:'Отворена опаковка: −1', now:'Сега', after:'След',
     noStock:'В системата няма наличност. Ако е доставка, която не е записана, първо я добави от „Нова доставка“.',
     saved:'Записано', savedMat:'Записано: {0}', remain:'Остават {0} бр.', belowMin:'Под минимума ({0} бр.)',
@@ -111,7 +111,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     undone:'Върнато: {0} пак е {1} бр.', addedOrder:'Добавено към поръчка',
     delivery:'Нова доставка', material:'Материал', chooseMat:'Избери материал', units:'Бройки',
     expiry:'Срок на годност (по желание)', saveDelivery:'Запиши доставката', delivered:'Записано: {0} +{1} бр.',
-    expenses:'Разходи', month:'Месец', elec:'Ток (лв.)', water:'Вода (лв.)', salaries:'Заплати (лв.)', other:'Други разходи (лв.)',
+    expenses:'Разходи', month:'Месец', elec:'Ток (лв.)', water:'Вода (лв.)', salaries:'Заплати (лв.)', other:'Други разходи (лв.)', osig:'Осигуровки (лв.)', taxes:'Данъци (лв.)', breakdown:'Разбивка за годината', catTok:'Ток', catVoda:'Вода', catZap:'Заплати', catOsig:'Осигуровки', catTax:'Данъци', catOther:'Други разходи',
     workdays:'Работни дни през месеца', saveMonth:'Запиши месеца', toReport:'Годишен отчет →',
     errMonth:'Избери месец.', errDays:'Работните дни трябва да са между 1 и 31.', monthSaved:'Записан месец {0}',
     report:'Годишен отчет {0}', noMonths:'Още няма записани месеци. Въведи първия от екрана „Разходи“.', toExpenses:'Към разходите',
@@ -157,7 +157,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     pickTitle:'Which package did you open?', search:'Search', searchPh:'Search material...', mostUsed:'Most used',
     allAZ:'All (A–Z)', results:'Results', noMatch:'No such material.',
     newName:'New material name', newQty:'Units now', newMin:'Minimum (warns below it)',
-    cancel:'Cancel', add:'Add', newMat:'+ New material',
+    cancel:'Cancel', add:'Add', newMat:'+ New material', newMatTitle:'New material', newMatHint:'Add a material that is not in the list yet. Everyone can do this: administrator, doctors and assistants.', tileNewMat:'New material', subNewMat:'Add to the list', notInList:'Not in the list? Add a new material', addedMat:'Material added: {0}',
     confirm:'Confirm', opened:'Package opened: −1', now:'Now', after:'After',
     noStock:'No stock in the system. If a delivery is not recorded yet, add it first from “New delivery”.',
     saved:'Saved', savedMat:'Saved: {0}', remain:'{0} pcs left', belowMin:'Below minimum ({0} pcs)',
@@ -165,7 +165,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     undone:'Undone: {0} is back to {1} pcs', addedOrder:'Added to order',
     delivery:'New delivery', material:'Material', chooseMat:'Choose material', units:'Units',
     expiry:'Expiry date (optional)', saveDelivery:'Save delivery', delivered:'Saved: {0} +{1} pcs',
-    expenses:'Expenses', month:'Month', elec:'Electricity (BGN)', water:'Water (BGN)', salaries:'Salaries (BGN)', other:'Other expenses (BGN)',
+    expenses:'Expenses', month:'Month', elec:'Electricity (BGN)', water:'Water (BGN)', salaries:'Salaries (BGN)', other:'Other expenses (BGN)', osig:'Social insurance (BGN)', taxes:'Taxes (BGN)', breakdown:'Breakdown for the year', catTok:'Electricity', catVoda:'Water', catZap:'Salaries', catOsig:'Social insurance', catTax:'Taxes', catOther:'Other expenses',
     workdays:'Working days in the month', saveMonth:'Save month', toReport:'Yearly report →',
     errMonth:'Choose a month.', errDays:'Working days must be between 1 and 31.', monthSaved:'Month saved: {0}',
     report:'Yearly report {0}', noMonths:'No months recorded yet. Enter the first one on the “Expenses” screen.', toExpenses:'Go to expenses',
@@ -266,7 +266,6 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   function can(role,r){
     if(role==='admin')return true;
     if(r==='expenses'||r==='report')return false;
-    if(r==='delivery')return role==='assistant';
     return true;
   }
 
@@ -313,7 +312,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   function home(){
     var low=S.materials.filter(isLow).sort(function(a,b){return a.qty-b.qty});
     var all=S.materials.slice().sort(function(a,b){return (isLow(b)-isLow(a))||a.qty-b.qty});
-    var h=bar(t('inventory'))+demoNote();
+    var h=bar(t('inventory'))+demoNote()+'<button class="btn secondary" data-go="newmat">'+esc(t('newMat'))+'</button>';
     if(low.length){
       h+='<div class="card low"><h2>'+esc(t('low',low.length))+'</h2>'+low.map(function(m){return esc(t('lowLine',m.name,m.qty,m.min))}).join('<br>')+'</div>';
     }
@@ -356,6 +355,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     var tiles=tile('home',t('inventory'),t('nMaterials',S.materials.length)+(low.length?', '+t('nBelow',low.length):''),low.length);
     tiles+=tile('notes',t('notes'),mine.length?t('subNotes',mine.length):t('subNotesNone'),mine.length);
     if(can(u.role,'delivery'))tiles+=tile('delivery',t('tileDelivery'),t('subDelivery'));
+    tiles+=tile('newmat',t('tileNewMat'),t('subNewMat'));
     if(can(u.role,'expenses'))tiles+=tile('expenses',t('tileExp'),t('subExp'));
     if(can(u.role,'report'))tiles+=tile('report',t('tileReport'),t('subReport'));
     return h+'<div class="tiles">'+tiles+'</div>';
@@ -408,18 +408,36 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     return bar(t('delivery'),'start')+
       '<div class="field"><label for="dm">'+esc(t('material'))+'</label><select id="dm"><option value="">'+esc(t('chooseMat'))+'</option>'+
       S.materials.slice().sort(function(a,b){return b.use-a.use}).map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'+
+      '<div class="field"><button class="btn secondary small" data-go="newmat">'+esc(t('notInList'))+'</button></div>'+
       '<div class="field"><label for="dq">'+esc(t('units'))+'</label><input id="dq" type="number" min="1" inputmode="numeric" placeholder="0"></div>'+
       '<div class="field"><label for="de">'+esc(t('expiry'))+'</label><input id="de" type="date"></div>'+
       '<div class="spacer"></div><button class="btn primary big" id="dsave" data-act="dsave" disabled>'+esc(t('saveDelivery'))+'</button>';
   }
 
+  function newmat(){
+    return bar(t('newMatTitle'),'start')+
+      '<p class="muted" style="margin:0">'+esc(t('newMatHint'))+'</p>'+
+      '<div class="field"><label for="nm-name">'+esc(t('newName'))+'</label><input id="nm-name" autocomplete="off"></div>'+
+      '<div class="field"><label for="nm-qty">'+esc(t('newQty'))+'</label><input id="nm-qty" type="number" min="0" inputmode="numeric" value="1"></div>'+
+      '<div class="field"><label for="nm-min">'+esc(t('newMin'))+'</label><input id="nm-min" type="number" min="0" inputmode="numeric" value="2"></div>'+
+      '<p class="err" id="nm-err" hidden></p><div class="spacer"></div><button class="btn primary big" data-act="newmatsave" data-enter>'+esc(t('add'))+'</button>';
+  }
+
+  var CATS=[['tok','catTok'],['voda','catVoda'],['zaplati','catZap'],['osig','catOsig'],['danaci','catTax'],['drugi','catOther']];
+  function expTotal(e){return (+e.tok||0)+(+e.voda||0)+(+e.zaplati||0)+(+e.osig||0)+(+e.danaci||0)+(+e.drugi||0)}
+  function breakdownCard(cat){
+    return '<div class="card"><h2>'+esc(t('breakdown'))+'</h2>'+CATS.map(function(c){
+      return '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px"><span>'+esc(t(c[1]))+'</span><strong>'+money(cat[c[0]])+'</strong></div>';
+    }).join('')+'</div>';
+  }
+
   function expenses(){
     var cur_=S.curMonth||'2026-12';
-    var e=S.expenses[cur_]||{tok:'',voda:'',zaplati:'',drugi:'',dni:22};
-    function f(id,lab,v){return '<div class="field"><label for="'+id+'">'+esc(lab)+'</label><input id="'+id+'" type="number" min="0" inputmode="decimal" placeholder="0.00" value="'+(v===''?'':v)+'"></div>'}
+    var e=S.expenses[cur_]||{tok:'',voda:'',zaplati:'',osig:'',danaci:'',drugi:'',dni:22};
+    function f(id,lab,v){return '<div class="field"><label for="'+id+'">'+esc(lab)+'</label><input id="'+id+'" type="number" min="0" inputmode="decimal" placeholder="0.00" value="'+(v===''||v==null?'':v)+'"></div>'}
     return bar(t('expenses'),'start')+
       '<div class="field"><label for="ex-m">'+esc(t('month'))+'</label><input id="ex-m" type="month" value="'+cur_+'"></div>'+
-      f('ex-tok',t('elec'),e.tok)+f('ex-voda',t('water'),e.voda)+f('ex-zap',t('salaries'),e.zaplati)+f('ex-dr',t('other'),e.drugi)+
+      f('ex-tok',t('elec'),e.tok)+f('ex-voda',t('water'),e.voda)+f('ex-zap',t('salaries'),e.zaplati)+f('ex-osig',t('osig'),e.osig)+f('ex-tax',t('taxes'),e.danaci)+f('ex-dr',t('other'),e.drugi)+
       f('ex-dni',t('workdays'),e.dni)+
       '<p class="err" id="exerr" hidden></p><div class="spacer"></div><button class="btn primary big" data-act="exsave">'+esc(t('saveMonth'))+'</button><button class="btn secondary" data-go="report">'+esc(t('toReport'))+'</button>';
   }
@@ -427,16 +445,16 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   function report(){
     var MO=t('months');
     var keys=Object.keys(S.expenses).filter(function(k){return k.indexOf(YEAR+'-')===0}).sort();
-    var tot=0,days=0;
+    var tot=0,days=0,cat={tok:0,voda:0,zaplati:0,osig:0,danaci:0,drugi:0};
     var rows=keys.map(function(k){
-      var e=S.expenses[k],tt=(+e.tok||0)+(+e.voda||0)+(+e.zaplati||0)+(+e.drugi||0),d=+e.dni||0;
-      tot+=tt;days+=d;
+      var e=S.expenses[k],tt=expTotal(e),d=+e.dni||0;
+      tot+=tt;days+=d;CATS.forEach(function(c){cat[c[0]]+=(+e[c[0]]||0)});
       return '<tr data-month="'+k+'"><td>'+esc(MO[+k.slice(5)-1])+'</td><td>'+money(tt)+'</td><td>'+(d?money(tt/d):'-')+'</td></tr>';
     }).join('');
     var h=bar(t('report',YEAR),'start');
     if(!keys.length)return h+'<div class="card"><p class="muted" style="margin:0">'+esc(t('noMonths'))+'</p></div><div class="spacer"></div><button class="btn primary big" data-go="expenses">'+esc(t('toExpenses'))+'</button>';
     h+='<div class="card"><div class="muted">'+esc(t('total'))+'</div><div class="sum">'+money(tot)+'</div><div style="margin-top:6px">'+esc(t('avgDay'))+' <strong>'+(days?money(tot/days):'-')+'</strong></div><div class="muted" style="margin-top:4px">'+esc(t('recorded',keys.length,days))+'</div></div>'+
-      '<div class="tablewrap"><table><thead><tr><th>'+esc(t('colMonth'))+'</th><th>'+esc(t('colTotal'))+'</th><th>'+esc(t('colDay'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      breakdownCard(cat)+'<div class="tablewrap"><table><thead><tr><th>'+esc(t('colMonth'))+'</th><th>'+esc(t('colTotal'))+'</th><th>'+esc(t('colDay'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
       '<p class="muted">'+esc(t('tapEdit'))+'</p><div class="spacer"></div><button class="btn secondary" data-act="copytable">'+esc(t('copyTable'))+'</button>';
     return h;
   }
@@ -516,7 +534,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
 
   /* ---------- Router ---------- */
-  var routes={start:start,home:home,pick:pick,confirm:confirmScr,saved:saved,delivery:delivery,expenses:expenses,report:report,settings:settings,notes:notes,login:login,setup:setup};
+  var routes={start:start,home:home,pick:pick,confirm:confirmScr,saved:saved,delivery:delivery,newmat:newmat,expenses:expenses,report:report,settings:settings,notes:notes,login:login,setup:setup};
   var app=document.getElementById('app');
   function loadingScreen(){
     var h=bar(t('appTitle'));
@@ -540,7 +558,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     app.innerHTML='<div class="screen app" style="padding:0;min-height:calc(100vh - 48px)">'+html+'</div>';
     document.documentElement.lang=S.lang;
     if(r==='delivery')wireDelivery();
-    var showNav=!!u&&['start','home','notes','delivery','expenses','report','settings'].indexOf(r)>-1;
+    var showNav=!!u&&['start','home','notes','delivery','newmat','expenses','report','settings'].indexOf(r)>-1;
     var nv=document.getElementById('tabs');
     nv.hidden=!showNav;
     document.body.classList.toggle('hasnav',showNav);
@@ -550,7 +568,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       items.push(['settings','navSettings']);
       var inner=nv.querySelector('.in');
       inner.style.gridTemplateColumns='repeat('+items.length+',1fr)';
-      var tabOf={delivery:'start'}[r]||r;
+      var tabOf={delivery:'start',newmat:'start'}[r]||r;
       inner.innerHTML=items.map(function(i){
         var on=i[0]===tabOf;
         return '<a href="#'+i[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+esc(t(i[1]))+'</a>';
@@ -569,7 +587,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   document.addEventListener('keydown',function(ev){
     if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){var b=document.querySelector('[data-enter]');if(b){ev.preventDefault();b.click()}}
   });
-  var ONE_AT_A_TIME=['setup','login','confirm','dsave','newsave','exsave','addprofile','sendnote','changepw'];
+  var ONE_AT_A_TIME=['setup','login','confirm','dsave','newsave','newmatsave','exsave','addprofile','sendnote','changepw'];
   document.addEventListener('click',function(ev){
     var t_=ev.target.closest('[data-go],[data-pick],[data-act],[data-month],[data-del],[data-notedone],[data-notedel]');
     if(!t_)return;
@@ -651,6 +669,13 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
         var nm=mat(j.id);
         if(!nm||nm.qty<1){toast(t('addedNoStock'));render()}else go('confirm');
       });
+    }else if(a==='newmatsave'){
+      var nmn=val('nm-name').trim(),nmq=Math.floor(+val('nm-qty')||0),nmm=Math.floor(+val('nm-min')||0);
+      if(!nmn){showErr('nm-err',t('errName'));return}
+      act('addmat',{name:nmn,qty:Math.max(0,nmq),min:Math.max(0,nmm)}).then(function(j){
+        if(!j.ok){showErr('nm-err',errMsg(j.error));return}
+        toast(t('addedMat',nmn));go('home');
+      });
     }else if(a==='dsave'){
       var did=+val('dm'),dn=Math.round(+val('dq')),exp=val('de');
       var mm=mat(did);if(!mm||!(dn>0))return;
@@ -661,13 +686,13 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       var v=function(i){return +val(i)||0};
       var dni=v('ex-dni');
       if(dni<1||dni>31){showErr('exerr',t('errDays'));return}
-      act('exsave',{month:mo,tok:v('ex-tok'),voda:v('ex-voda'),zaplati:v('ex-zap'),drugi:v('ex-dr'),dni:Math.round(dni)}).then(function(j){
+      act('exsave',{month:mo,tok:v('ex-tok'),voda:v('ex-voda'),zaplati:v('ex-zap'),osig:v('ex-osig'),danaci:v('ex-tax'),drugi:v('ex-dr'),dni:Math.round(dni)}).then(function(j){
         if(j.ok){S.curMonth=mo;save();toast(t('monthSaved',mo));go('report')}
         else showErr('exerr',j.error==='bad_input'?t('errDays'):errMsg(j.error));
       });
     }else if(a==='copytable'){
       var keys=Object.keys(S.expenses).sort(),lines=[t('copyHead')];
-      keys.forEach(function(k){var e=S.expenses[k],tt=(+e.tok||0)+(+e.voda||0)+(+e.zaplati||0)+(+e.drugi||0);lines.push(k+'\t'+tt+'\t'+(e.dni?Math.round(tt/e.dni):''))});
+      keys.forEach(function(k){var e=S.expenses[k],tt=expTotal(e);lines.push(k+'\t'+tt+'\t'+(e.dni?Math.round(tt/e.dni):''))});
       try{navigator.clipboard.writeText(lines.join('\n')).then(function(){toast(t('copied'))},function(){toast(t('copyFail'))})}catch(e){toast(t('copyFail'))}
     }else if(a==='reset'){
       act('reset').then(function(j){render();toast(j.ok?t('resetDone'):errMsg(j.error))});
