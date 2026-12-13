@@ -72,6 +72,20 @@ tbody tr:hover{background:var(--bg)}
 .combo-opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .combo-opt:last-child{border-bottom:0}
 .combo-opt:hover,.combo-opt:focus-visible{background:var(--bg)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-wd{font-size:12px;color:var(--muted);text-align:center;padding:4px 0}
+.cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;min-width:0;padding:2px;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.cal-day .n{font-size:14px;font-variant-numeric:tabular-nums}
+.cal-day .m{font-size:13px;font-weight:700;min-height:16px}
+.cal-day.dflt .m{opacity:.45;font-weight:600}
+.cal-day.today{border:2px solid var(--accent)}
+.cal-day.s-morning .m{color:var(--warn-fg)}
+.cal-day.s-afternoon .m{color:var(--accent)}
+.cal-day.s-full .m{color:var(--ok-fg)}
+.cal-day.s-off .m{color:var(--muted)}
+.cal-day.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.cal-day.sel .m{color:var(--accent-fg)}
 #tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));z-index:5}
 #tabs .in{display:grid;max-width:480px;margin:0 auto}
 #tabs a{text-align:center;padding:14px 1px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;border-top:3px solid transparent;overflow-wrap:anywhere}
@@ -137,7 +151,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     changePw:'Смени моята парола', newPw:'Нова парола', pwChanged:'Паролата е сменена', logout:'Изход', you:'(ти)',
     protoNote:'Данните се пазят в общата база и се виждат от всички устройства. Паролите се пазят защитено на сървъра.',
     navStart:'Начало', navInv:'Наличности', navExp:'Разходи', navReport:'Отчет', navSettings:'Настройки',
-    shiftLabel:'Смяна', shiftMorning:'Сутрешна смяна', shiftAfternoon:'Следобедна смяна', shiftNone:'Без смяна',
+    shiftLabel:'Смяна', shiftDefault:'Обичайна смяна (ако няма запис в графика)', shiftMorning:'Първа смяна (сутрин)', shiftAfternoon:'Втора смяна (следобед)', shiftNone:'Без смяна', shiftFull:'Целодневна смяна', shiftOff:'Почивен ден', shiftFullShort:'целодневна', tileCal:'График', subCal:'Кой в коя смяна е', myCal:'Моят график (календар)', calTitle:'График на смените', weekdays:['Пн','Вт','Ср','Чт','Пт','Сб','Нд'], calClear:'По подразбиране', calSetFor:'Смяна за {0}', calMulti:'Избери няколко дни', calMultiDone:'Готово с избора', calSelected:'{0} избрани дни', calWho:'Чий график', calDefaultNote:'Без запис важи обичайната смяна от профила.', calTeam:'Кой е на смяна', calSaved:'Графикът е записан', markMorning:'1', markAfternoon:'2', markFull:'Ц', markOff:'П', calLegend:'1 = първа смяна, 2 = втора смяна, Ц = целодневна, П = почивен ден. Бледите знаци са обичайната смяна от профила.', prevMonth:'Предишен месец', nextMonth:'Следващ месец',
     onShift:'На смяна', nobody:'никой', notes:'Бележки', notesTitle:'Бележки между смените',
     noteText:'Какво да се свърши?', noteTextPh:'напр. Обади се на пациент Иванов. Пусни автоклава.', noteFor:'За', forAll:'Всички',
     noteSend:'Остави бележка', noteSent:'Бележката е записана', noteEmpty:'Напиши бележка.',
@@ -191,7 +205,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     changePw:'Change my password', newPw:'New password', pwChanged:'Password changed', logout:'Sign out', you:'(you)',
     protoNote:'Data is kept in the shared database and is visible on all devices. Passwords are stored securely on the server.',
     navStart:'Home', navInv:'Inventory', navExp:'Expenses', navReport:'Report', navSettings:'Settings',
-    shiftLabel:'Shift', shiftMorning:'Morning shift', shiftAfternoon:'Afternoon shift', shiftNone:'No shift',
+    shiftLabel:'Shift', shiftDefault:'Usual shift (when the schedule has no entry)', shiftMorning:'First shift (morning)', shiftAfternoon:'Second shift (afternoon)', shiftNone:'No shift', shiftFull:'Full day', shiftOff:'Day off', shiftFullShort:'full day', tileCal:'Schedule', subCal:'Who works which shift', myCal:'My schedule (calendar)', calTitle:'Shift schedule', weekdays:['Mo','Tu','We','Th','Fr','Sa','Su'], calClear:'Use default', calSetFor:'Shift for {0}', calMulti:'Select several days', calMultiDone:'Done selecting', calSelected:'{0} days selected', calWho:'Whose schedule', calDefaultNote:'With no entry, the usual shift from the profile applies.', calTeam:'Who is on shift', calSaved:'Schedule saved', markMorning:'1', markAfternoon:'2', markFull:'F', markOff:'X', calLegend:'1 = first shift, 2 = second shift, F = full day, X = day off. Faint marks are the usual shift from the profile.', prevMonth:'Previous month', nextMonth:'Next month',
     onShift:'On shift', nobody:'nobody', notes:'Notes', notesTitle:'Notes between shifts',
     noteText:'What needs to be done?', noteTextPh:'e.g. Call patient Ivanov. Start the autoclave.', noteFor:'For', forAll:'Everyone',
     noteSend:'Leave a note', noteSent:'Note saved', noteEmpty:'Write a note.',
@@ -220,9 +234,9 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     me=st.me?st.me.id:null;
     if(st.me){
       S.users=st.users||[];S.materials=st.materials||[];S.notes=st.notes||[];S.expenses=st.expenses||{};
-      S.order=st.order||[];S.demo=!!st.demo;logRows=st.log||[];
+      S.order=st.order||[];S.demo=!!st.demo;logRows=st.log||[];S.schedule=st.schedule||[];S.scheduleRange=st.scheduleRange||null;
     }else{
-      S.users=[];S.materials=[];S.notes=[];S.expenses={};S.order=[];S.demo=false;logRows=[];
+      S.users=[];S.materials=[];S.notes=[];S.expenses={};S.order=[];S.demo=false;logRows=[];S.schedule=[];S.scheduleRange=null;
     }
     rev=st.rev||'';ready=true;
     return changed;
@@ -274,7 +288,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     return true;
   }
 
-  var sel=null, pickDraft=null, q='', delId=null, dd=null;
+  var sel=null, pickDraft=null, q='', delId=null, dd=null, calMonth=null, calSel=[], calMulti=false, calUser=null;
 
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function mat(id){return S.materials.filter(function(m){return m.id===id})[0]}
@@ -340,10 +354,10 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     var low=S.materials.filter(isLow).sort(function(a,b){return a.qty-b.qty});
     var mine=S.notes.filter(function(n){return forMe(n,u)}).sort(function(a,b){return b.at-a.at});
     var dateStr=new Date().toLocaleDateString(S.lang==='bg'?'bg-BG':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    function names(sh){var a=S.users.filter(function(x){return shiftOf(x)===sh}).map(function(x){return esc(x.name)});return a.length?a.join(', '):'<span class="muted">'+esc(t('nobody'))+'</span>'}
+    function names(sh){var td=todayKey(),a=S.users.filter(function(x){return effShifts(x,td).indexOf(sh)>-1}).map(function(x){return esc(x.name)+(schedOf(x.id,td)==='full'?' <span class="muted">('+esc(t('shiftFullShort'))+')</span>':'')});return a.length?a.join(', '):'<span class="muted">'+esc(t('nobody'))+'</span>'}
     function tile(go,title,sub,warn){return '<button class="tile'+(warn?' warn':'')+'" data-go="'+go+'"><strong>'+esc(title)+'</strong><span class="muted">'+esc(sub)+'</span></button>'}
-    var mysh=shiftOf(u);
-    var h=bar(t('hello',u.name))+'<div class="muted" style="margin-top:-8px">'+esc(roleName(u.role))+(mysh!=='none'?' · '+esc(shiftLabel(mysh)):'')+'</div>'+demoNote();
+    var mysh=shiftWord(u,todayKey());
+    var h=bar(t('hello',u.name))+'<div class="muted" style="margin-top:-8px">'+esc(roleName(u.role))+(mysh?' · '+esc(mysh):'')+'</div>'+demoNote();
     h+='<div class="card"><div class="muted">'+esc(dateStr.charAt(0).toUpperCase()+dateStr.slice(1))+'</div><h2 style="margin-top:10px">'+esc(t('onShift'))+'</h2>'+
        '<div><strong>'+esc(shiftLabel('morning'))+':</strong> '+names('morning')+'</div>'+
        '<div style="margin-top:4px"><strong>'+esc(shiftLabel('afternoon'))+':</strong> '+names('afternoon')+'</div></div>';
@@ -364,6 +378,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     tiles+=tile('notes',t('notes'),mine.length?t('subNotes',mine.length):t('subNotesNone'),mine.length);
     if(can(u.role,'delivery'))tiles+=tile('delivery',t('tileDelivery'),t('subDelivery'));
     tiles+=tile('newmat',t('tileNewMat'),t('subNewMat'));
+    tiles+=tile('calendar',t('tileCal'),t('subCal'));
     if(can(u.role,'expenses'))tiles+=tile('expenses',t('tileExp'),t('subExp'));
     if(can(u.role,'report'))tiles+=tile('report',t('tileReport'),t('subReport'));
     return h+'<div class="tiles">'+tiles+'</div>';
@@ -426,6 +441,48 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       '<div class="spacer"></div><button class="btn primary big" id="dsave" data-act="dsave" disabled>'+esc(t('saveDelivery'))+'</button>';
   }
 
+  function calendar(){
+    var u=cur(),today=todayKey();
+    if(!calMonth)calMonth=today.slice(0,7);
+    if(!calSel.length)calSel=[today];
+    var rng=S.scheduleRange||{from:'0000-01-01',to:'9999-12-31'};
+    var fromM=rng.from.slice(0,7),toM=rng.to.slice(0,7);
+    var y=+calMonth.slice(0,4),mo=+calMonth.slice(5,7);
+    var daysIn=new Date(y,mo,0).getDate(),lead=(new Date(y,mo-1,1).getDay()+6)%7;
+    var whoId=(u.role==='admin'&&calUser&&S.users.some(function(x){return x.id===calUser}))?calUser:u.id;
+    var whoU=S.users.filter(function(x){return x.id===whoId})[0]||u;
+    var MARK={morning:t('markMorning'),afternoon:t('markAfternoon'),full:t('markFull'),off:t('markOff')};
+    var cells=t('weekdays').map(function(w){return '<span class="cal-wd">'+esc(w)+'</span>'}).join('');
+    for(var i=0;i<lead;i++)cells+='<span></span>';
+    for(var d=1;d<=daysIn;d++){
+      var key=calMonth+'-'+pad2(d),own=schedOf(whoId,key),eff=effShifts(whoU,key),on=calSel.indexOf(key)>-1;
+      var mark=own?MARK[own]:(eff.length===1?MARK[eff[0]]:'');
+      cells+='<button class="cal-day'+(key===today?' today':'')+(on?' sel':'')+(own?' s-'+own:' dflt')+'" data-calday="'+key+'" aria-pressed="'+on+'"><span class="n">'+d+'</span><span class="m">'+esc(mark)+'</span></button>';
+    }
+    var sels=calSel.slice().sort(),curSet=sels.length===1?schedOf(whoId,sels[0]):null;
+    function sbtn(v,label){return '<button class="btn '+(curSet===v?'primary':'secondary')+' small" data-calset="'+v+'">'+esc(label)+'</button>'}
+    var h=bar(t('calTitle'),'start')+
+      '<div class="cal-head"><button class="btn secondary small" data-cal="prev" aria-label="'+esc(t('prevMonth'))+'"'+(calMonth>fromM?'':' disabled')+'>‹</button><strong>'+esc(t('months')[mo-1]+' '+y)+'</strong><button class="btn secondary small" data-cal="next" aria-label="'+esc(t('nextMonth'))+'"'+(calMonth<toM?'':' disabled')+'>›</button></div>'+
+      '<div><button class="btn secondary small" data-act="calmulti">'+esc(calMulti?t('calMultiDone'):t('calMulti'))+'</button></div>'+
+      '<div class="cal-grid">'+cells+'</div>'+
+      '<p class="muted" style="margin:0">'+esc(t('calLegend'))+'</p>'+
+      '<div class="card"><h2>'+esc(sels.length===1?fmtDay(sels[0]):t('calSelected',sels.length))+'</h2>'+
+      (u.role==='admin'?'<div class="field"><label for="cal-user">'+esc(t('calWho'))+'</label><select id="cal-user">'+S.users.map(function(x){return '<option value="'+x.id+'"'+(x.id===whoId?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div>':'')+
+      '<div class="muted" style="margin-bottom:8px">'+esc(t('calSetFor',whoU.name))+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:8px">'+sbtn('morning',t('shiftMorning'))+sbtn('afternoon',t('shiftAfternoon'))+sbtn('full',t('shiftFull'))+sbtn('off',t('shiftOff'))+sbtn('clear',t('calClear'))+'</div>'+
+      '<p class="muted" style="margin:8px 0 0">'+esc(t('calDefaultNote'))+'</p></div>';
+    if(sels.length===1){
+      var dk=sels[0];
+      var grp=function(label,test){var a=S.users.filter(test).map(function(x){return esc(x.name)});return '<div style="margin-top:4px"><strong>'+esc(label)+':</strong> '+(a.length?a.join(', '):'<span class="muted">'+esc(t('nobody'))+'</span>')+'</div>'};
+      h+='<div class="card"><h2>'+esc(t('calTeam'))+'</h2>'+
+        grp(t('shiftMorning'),function(x){return effShifts(x,dk).indexOf('morning')>-1&&schedOf(x.id,dk)!=='full'})+
+        grp(t('shiftAfternoon'),function(x){return effShifts(x,dk).indexOf('afternoon')>-1&&schedOf(x.id,dk)!=='full'})+
+        grp(t('shiftFull'),function(x){return schedOf(x.id,dk)==='full'})+
+        grp(t('shiftOff'),function(x){return schedOf(x.id,dk)==='off'})+'</div>';
+    }
+    return h;
+  }
+
   function newmat(){
     return bar(t('newMatTitle'),'start')+
       '<p class="muted" style="margin:0">'+esc(t('newMatHint'))+'</p>'+
@@ -475,13 +532,35 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
 
   function shiftOf(u){return u.shift||'none'}
+  function pad2(n){return (n<10?'0':'')+n}
+  function dkey(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+  function todayKey(){return dkey(new Date())}
+  function schedOf(uid,day){var a=S.schedule||[];for(var i=0;i<a.length;i++){if(a[i].u===uid&&a[i].d===day)return a[i].s}return null}
+  function effShifts(u,day){
+    var s=schedOf(u.id,day);
+    if(s==='morning')return ['morning'];
+    if(s==='afternoon')return ['afternoon'];
+    if(s==='full')return ['morning','afternoon'];
+    if(s==='off')return [];
+    var d=shiftOf(u);return d==='morning'||d==='afternoon'?[d]:[];
+  }
+  function shiftWord(u,day){
+    var s=schedOf(u.id,day);
+    if(s==='full')return t('shiftFull');
+    if(s==='off')return t('shiftOff');
+    var e=effShifts(u,day);return e.length===1?shiftLabel(e[0]):'';
+  }
+  function fmtDay(k){
+    var p=k.split('-'),s=new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(S.lang==='bg'?'bg-BG':'en-GB',{weekday:'long',day:'numeric',month:'long'});
+    return s.charAt(0).toUpperCase()+s.slice(1);
+  }
   function shiftLabel(s){return t(s==='morning'?'shiftMorning':s==='afternoon'?'shiftAfternoon':'shiftNone')}
   function toLabel(s){return s==='all'?t('forAll'):shiftLabel(s)}
   function shiftSelect(x){
     return '<select data-shiftuser="'+x.id+'" aria-label="'+esc(t('shiftLabel'))+'" style="margin-top:6px;padding:6px 8px;font-size:14px">'+
       ['morning','afternoon','none'].map(function(s){return '<option value="'+s+'"'+(shiftOf(x)===s?' selected':'')+'>'+esc(shiftLabel(s))+'</option>'}).join('')+'</select>';
   }
-  function forMe(n,u){return !n.done&&(n.to==='all'||n.to===shiftOf(u))}
+  function forMe(n,u){return !n.done&&(n.to==='all'||effShifts(u,todayKey()).indexOf(n.to)>-1)}
   function fmtTime(ms){return new Date(ms).toLocaleString(S.lang==='bg'?'bg-BG':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
   function noteCard(n,u){
     var mine=forMe(n,u);
@@ -498,7 +577,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     var u=cur();
     var open=S.notes.filter(function(n){return !n.done}).sort(function(a,b){return b.at-a.at});
     var done=S.notes.filter(function(n){return n.done}).sort(function(a,b){return (b.doneAt||b.at)-(a.doneAt||a.at)}).slice(0,10);
-    var def=shiftOf(u)==='morning'?'afternoon':shiftOf(u)==='afternoon'?'morning':'all';
+    var es=effShifts(u,todayKey()),def=es.length===1?(es[0]==='morning'?'afternoon':'morning'):'all';
     var h=bar(t('notesTitle'))+
       '<div class="card"><div class="field"><label for="nt-text">'+esc(t('noteText'))+'</label><textarea id="nt-text" rows="3" placeholder="'+esc(t('noteTextPh'))+'"></textarea></div>'+
       '<div class="field"><label for="nt-for">'+esc(t('noteFor'))+'</label><select id="nt-for">'+
@@ -525,6 +604,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     var u=cur();
     var h=bar(t('settings'))+
       '<div class="card"><div class="muted">'+esc(t('signedAs'))+'</div><strong>'+esc(u.name)+'</strong> <span class="chip ok" style="margin-left:4px">'+esc(roleName(u.role))+'</span></div>'+
+      '<button class="btn secondary" data-go="calendar">'+esc(t('myCal'))+'</button>'+
       '<div class="field"><label for="lang">'+esc(t('language'))+'</label><select id="lang"><option value="bg"'+(S.lang==='bg'?' selected':'')+'>Български</option><option value="en"'+(S.lang==='en'?' selected':'')+'>English</option></select></div>';
     if(u.role==='admin'){
       h+='<div><h2>'+esc(t('profiles'))+'</h2>'+S.users.map(function(x){
@@ -536,7 +616,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       '<div class="field"><label for="np-name">'+esc(t('yourName'))+'</label><input id="np-name"></div>'+
       '<div class="field"><label for="np-user">'+esc(t('username'))+'</label><input id="np-user" autocapitalize="none" autocomplete="off"></div>'+
       '<div class="field"><label for="np-role">'+esc(t('role'))+'</label><select id="np-role"><option value="doctor">'+esc(t('roleDoctor'))+'</option><option value="assistant">'+esc(t('roleAssistant'))+'</option><option value="admin">'+esc(t('roleAdmin'))+'</option></select></div>'+
-      '<div class="field"><label for="np-shift">'+esc(t('shiftLabel'))+'</label><select id="np-shift"><option value="morning">'+esc(t('shiftMorning'))+'</option><option value="afternoon">'+esc(t('shiftAfternoon'))+'</option><option value="none">'+esc(t('shiftNone'))+'</option></select></div>'+
+      '<div class="field"><label for="np-shift">'+esc(t('shiftDefault'))+'</label><select id="np-shift"><option value="morning">'+esc(t('shiftMorning'))+'</option><option value="afternoon">'+esc(t('shiftAfternoon'))+'</option><option value="none">'+esc(t('shiftNone'))+'</option></select></div>'+
       '<div class="field"><label for="np-pw">'+esc(t('password'))+'</label><input id="np-pw" type="password" autocomplete="new-password"></div>'+
       '<p class="err" id="np-err" hidden></p><button class="btn primary" data-act="addprofile">'+esc(t('createProfile'))+'</button></div>';
       h+=activityCard();
@@ -549,7 +629,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
 
   /* ---------- Router ---------- */
-  var routes={start:start,home:home,pick:pick,confirm:confirmScr,saved:saved,delivery:delivery,newmat:newmat,expenses:expenses,report:report,settings:settings,notes:notes,login:login,setup:setup};
+  var routes={start:start,home:home,pick:pick,confirm:confirmScr,saved:saved,delivery:delivery,newmat:newmat,expenses:expenses,report:report,settings:settings,notes:notes,calendar:calendar,login:login,setup:setup};
   var app=document.getElementById('app');
   function loadingScreen(){
     var h=bar(t('appTitle'));
@@ -573,7 +653,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     app.innerHTML='<div class="screen app" style="padding:0;min-height:calc(100vh - 48px)">'+html+'</div>';
     document.documentElement.lang=S.lang;
     if(r==='delivery')wireDelivery();
-    var showNav=!!u&&['start','home','notes','delivery','newmat','expenses','report','settings'].indexOf(r)>-1;
+    var showNav=!!u&&['start','home','notes','delivery','newmat','calendar','expenses','report','settings'].indexOf(r)>-1;
     var nv=document.getElementById('tabs');
     nv.hidden=!showNav;
     document.body.classList.toggle('hasnav',showNav);
@@ -583,14 +663,14 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       items.push(['settings','navSettings']);
       var inner=nv.querySelector('.in');
       inner.style.gridTemplateColumns='repeat('+items.length+',1fr)';
-      var tabOf={delivery:'start',newmat:'start'}[r]||r;
+      var tabOf={delivery:'start',newmat:'start',calendar:'start'}[r]||r;
       inner.innerHTML=items.map(function(i){
         var on=i[0]===tabOf;
         return '<a href="#'+i[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+esc(t(i[1]))+'</a>';
       }).join('');
     }
   }
-  window.addEventListener('hashchange',function(){if((location.hash||'#start')!=='#pick'){q='';pickDraft=null}if((location.hash||'#start')!=='#delivery')dd=null;delId=null;render();window.scrollTo(0,0)});
+  window.addEventListener('hashchange',function(){if((location.hash||'#start')!=='#pick'){q='';pickDraft=null}if((location.hash||'#start')!=='#delivery')dd=null;if((location.hash||'#start')!=='#calendar'){calSel=[];calMulti=false;calUser=null;calMonth=null}delId=null;render();window.scrollTo(0,0)});
 
   function wireDelivery(){
     var d=dd||(dd={id:null,text:'',unit:'piece',qty:'',pack:'',exp:''});
@@ -655,9 +735,16 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   var ONE_AT_A_TIME=['setup','login','confirm','dsave','newsave','newmatsave','exsave','addprofile','sendnote','changepw'];
   document.addEventListener('click',function(ev){
     if(!ev.target.closest('.combo')){var cl_=document.getElementById('dm-list');if(cl_&&!cl_.hidden){cl_.hidden=true;var ci_=document.getElementById('dm');if(ci_)ci_.setAttribute('aria-expanded','false')}}
-    var t_=ev.target.closest('[data-go],[data-pick],[data-act],[data-month],[data-del],[data-notedone],[data-notedel]');
+    var t_=ev.target.closest('[data-go],[data-pick],[data-act],[data-month],[data-del],[data-notedone],[data-notedel],[data-cal],[data-calday],[data-calset]');
     if(!t_)return;
     if(t_.dataset.go){go(t_.dataset.go);return}
+    if(t_.dataset.cal){var cm_=calMonth.split('-'),cd_=new Date(+cm_[0],+cm_[1]-1+(t_.dataset.cal==='next'?1:-1),1);calMonth=cd_.getFullYear()+'-'+pad2(cd_.getMonth()+1);render();return}
+    if(t_.dataset.calday){var ck_=t_.dataset.calday;if(calMulti){var ci2_=calSel.indexOf(ck_);if(ci2_>-1)calSel.splice(ci2_,1);else calSel.push(ck_)}else calSel=[ck_];render();return}
+    if(t_.dataset.calset){
+      var cu_=cur();if(!calSel.length)return;
+      act('setsched',{user:cu_.role==='admin'&&calUser?calUser:undefined,days:calSel.slice(),shift:t_.dataset.calset}).then(function(j){if(j.ok){render();toast(t('calSaved'))}else toast(errMsg(j.error))});
+      return;
+    }
     if(t_.dataset.pick){sel=+t_.dataset.pick;go('confirm');return}
     if(t_.dataset.month){S.curMonth=t_.dataset.month;save();go('expenses');return}
     if(t_.dataset.notedone){
@@ -764,6 +851,8 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       var keys=Object.keys(S.expenses).sort(),lines=[t('copyHead')];
       keys.forEach(function(k){var e=S.expenses[k],tt=expTotal(e);lines.push(k+'\t'+tt+'\t'+(e.dni?Math.round(tt/e.dni*100)/100:''))});
       try{navigator.clipboard.writeText(lines.join('\n')).then(function(){toast(t('copied'))},function(){toast(t('copyFail'))})}catch(e){toast(t('copyFail'))}
+    }else if(a==='calmulti'){
+      calMulti=!calMulti;if(!calMulti&&calSel.length>1)calSel=[calSel[0]];render();
     }else if(a==='reset'){
       act('reset').then(function(j){render();toast(j.ok?t('resetDone'):errMsg(j.error))});
     }
@@ -774,6 +863,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   document.addEventListener('change',function(ev){
     if(ev.target.id==='ex-m'){S.curMonth=ev.target.value;save();render()}
     else if(ev.target.id==='lang'){S.lang=ev.target.value;save();render()}
+    else if(ev.target.id==='cal-user'){calUser=+ev.target.value;render()}
     else if(ev.target.id==='nm-unit'){var nw=document.getElementById('nm-pack-wrap');if(nw)nw.hidden=ev.target.value!=='pack';var pl_=document.getElementById('nm-price-l');if(pl_)pl_.textContent=t(ev.target.value==='pack'?'pricePack':'priceUnit')}
     else if(ev.target.dataset&&ev.target.dataset.shiftuser){
       act('setshift',{id:+ev.target.dataset.shiftuser,shift:ev.target.value}).then(function(j){render();if(!j.ok)toast(errMsg(j.error))});
