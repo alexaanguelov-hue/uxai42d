@@ -583,6 +583,17 @@ const secured = {
     c.extra.id = row.id;
     await log(c.user, "addmat", { name });
   },
+  async setqty(c) {
+    const id = int(c.body.id, 1, 1e15);
+    // Празно/липсващо число не бива да става тихо 0.
+    if (c.body.qty === null || c.body.qty === undefined || typeof c.body.qty === "boolean" || String(c.body.qty).trim() === "") throw new ApiError("bad_input", 400);
+    const qty = int(c.body.qty, 0, 1e6);
+    const old = (await db.select("app_materials", "select=id,name,qty&id=eq." + q(id) + "&limit=1"))[0];
+    if (!old) throw new ApiError("not_found", 404);
+    const rows = await db.update("app_materials", "id=eq." + q(id), { qty, updated_at: new Date().toISOString() });
+    if (!rows[0]) throw new ApiError("not_found", 404);
+    await log(c.user, "setqty", { name: old.name, from: old.qty, to: qty });
+  },
   async delivery(c) {
     const n = int(c.body.qty, 1, 100000);
     const byPack = c.body.unit === "pack";
