@@ -139,10 +139,11 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     copyTable:'Копирай таблицата', copied:'Таблицата е копирана', copyFail:'Копирането не успя', copyHead:'Месец\tОбщо\tНа работен ден',
     errName:'Напиши име на материала.', errDup:'Такъв материал вече има в списъка.', addedNoStock:'Добавен. Няма наличност, запиши доставка.',
     resetDone:'Примерите са изчистени', currency:'€',
-    setupTitle:'Първоначална настройка', setupText:'Създай администраторски профил. С него ще добавяш лекари и асистенти.',
+    setupTitle:'Първоначална настройка', setupText:'Създай кабинета и администраторски профил. С него ще добавяш лекари и асистенти.',
+    newClinicTitle:'Нов кабинет', newClinicText:'Всеки кабинет има свои профили, материали, бележки и разходи, отделни от другите кабинети.', clinicName:'Име на кабинета', clinicHint:'Кабинет', demoCheck:'Добави примерни материали (за пробване)', backLogin:'← Към входа', newClinicLink:'Нов кабинет? Регистрирай го', otherClinic:'Имаш друг кабинет? Въведи името му', clinicOpt:'Кабинет (ако потребителското име е в няколко кабинета)', clinicLbl:'Кабинет', errClinicTaken:'Кабинет с такова име вече има. Избери друго име.', errNeedClinic:'Това потребителско име го има в няколко кабинета. Напиши името на кабинета.', errTooMany:'Твърде много нови кабинета за кратко време. Опитай по-късно.',
     yourName:'Твоето име', username:'Потребителско име', password:'Парола', password2:'Повтори паролата',
     createAdmin:'Създай профил', loginTitle:'Вход', loginBtn:'Влез', errLogin:'Грешно потребителско име или парола.',
-    errPwMatch:'Паролите не съвпадат.', errPwShort:'Паролата трябва да е поне 6 знака.', errFill:'Попълни всички полета.', errBad:'Данните не са валидни. Потребителското име е до 40 знака, паролата е поне 6.',
+    errPwMatch:'Паролите не съвпадат.', errPwShort:'Паролата трябва да е поне 6 знака.', errFill:'Попълни всички полета.', errBad:'Данните не са валидни. Името на кабинета е 2–60 знака, потребителското име до 40, паролата поне 6.',
     errUserTaken:'Това потребителско име е заето.',
     settings:'Настройки', signedAs:'Влязъл като', language:'Език', profiles:'Профили',
     roleAdmin:'Администратор', roleDoctor:'Лекар', roleAssistant:'Асистент', role:'Роля',
@@ -193,10 +194,11 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     copyTable:'Copy table', copied:'Table copied', copyFail:'Copy failed', copyHead:'Month\tTotal\tPer working day',
     errName:'Enter a material name.', errDup:'This material is already in the list.', addedNoStock:'Added. No stock yet, record a delivery.',
     resetDone:'Examples cleared', currency:'€',
-    setupTitle:'First-time setup', setupText:'Create the administrator profile. You will use it to add doctors and assistants.',
+    setupTitle:'First-time setup', setupText:'Create the clinic and the administrator profile. You will use it to add doctors and assistants.',
+    newClinicTitle:'New clinic', newClinicText:'Each clinic has its own profiles, materials, notes and expenses, separate from other clinics.', clinicName:'Clinic name', clinicHint:'Clinic', demoCheck:'Add example materials (to try it out)', backLogin:'← Back to sign in', newClinicLink:'New clinic? Register it', otherClinic:'In another clinic? Enter its name', clinicOpt:'Clinic (if the username exists in several clinics)', clinicLbl:'Clinic', errClinicTaken:'A clinic with this name already exists. Choose another name.', errNeedClinic:'This username exists in several clinics. Enter the clinic name.', errTooMany:'Too many new clinics in a short time. Try again later.',
     yourName:'Your name', username:'Username', password:'Password', password2:'Repeat password',
     createAdmin:'Create profile', loginTitle:'Sign in', loginBtn:'Sign in', errLogin:'Wrong username or password.',
-    errPwMatch:'Passwords do not match.', errPwShort:'Password must be at least 6 characters.', errFill:'Fill in all fields.', errBad:'Invalid data. The username can be up to 40 characters, the password at least 6.',
+    errPwMatch:'Passwords do not match.', errPwShort:'Password must be at least 6 characters.', errFill:'Fill in all fields.', errBad:'Invalid data. Clinic name 2–60 characters, username up to 40, password at least 6.',
     errUserTaken:'This username is taken.',
     settings:'Settings', signedAs:'Signed in as', language:'Language', profiles:'Profiles',
     roleAdmin:'Administrator', roleDoctor:'Doctor', roleAssistant:'Assistant', role:'Role',
@@ -222,9 +224,11 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
 
   /* Данните живеят в общата база. Тук се пази само езикът и избраният месец на това устройство. */
   var S={materials:[],users:[],notes:[],expenses:{},order:[],demo:false,lang:'bg',last:null,curMonth:undefined};
-  try{var pj=JSON.parse(localStorage.getItem(PKEY)||'null');if(pj){S.lang=pj.lang==='en'?'en':'bg';S.curMonth=pj.curMonth}}catch(e){}
-  function save(){try{localStorage.setItem(PKEY,JSON.stringify({lang:S.lang,curMonth:S.curMonth}))}catch(e){}}
+  try{var pj=JSON.parse(localStorage.getItem(PKEY)||'null');if(pj){S.lang=pj.lang==='en'?'en':'bg';S.curMonth=pj.curMonth;S.clinicPref=typeof pj.clinic==='string'?pj.clinic.slice(0,60):''}}catch(e){}
+  function save(){try{localStorage.setItem(PKEY,JSON.stringify({lang:S.lang,curMonth:S.curMonth,clinic:S.clinicPref||''}))}catch(e){}}
 
+  S.clinic=S.clinic||'';S.clinicPref=S.clinicPref||'';
+  var needClinic=false;
   var me=null, ready=false, needsSetup=false, rev='', online=true, busy=0, dirty=false, loadFailed=false, serverErr='', logRows=[];
   function cur(){return S.users.filter(function(u){return u.id===me})[0]||null}
 
@@ -233,9 +237,12 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     needsSetup=!!st.setup;
     me=st.me?st.me.id:null;
     if(st.me){
+      S.clinic=st.clinic||'';
+      if(S.clinic&&S.clinicPref!==S.clinic){S.clinicPref=S.clinic;save()}
       S.users=st.users||[];S.materials=st.materials||[];S.notes=st.notes||[];S.expenses=st.expenses||{};
       S.order=st.order||[];S.demo=!!st.demo;logRows=st.log||[];S.schedule=st.schedule||[];S.scheduleRange=st.scheduleRange||null;
     }else{
+      S.clinic='';
       S.users=[];S.materials=[];S.notes=[];S.expenses={};S.order=[];S.demo=false;logRows=[];S.schedule=[];S.scheduleRange=null;
     }
     rev=st.rev||'';ready=true;
@@ -269,7 +276,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
   function errMsg(code){
     var m={login:'errLogin',locked:'errLocked',taken:'errUserTaken',dup:'errDup',last_admin:'errLastAdmin',nostock:'noStock',forbidden:'errForbidden',
-      network:'errNet',db_unreachable:'errNet',no_db:'errNoDb',no_tables:'errNoTables',bad_input:'errBad'};
+      network:'errNet',db_unreachable:'errNet',no_db:'errNoDb',no_tables:'errNoTables',bad_input:'errBad',clinic_taken:'errClinicTaken',need_clinic:'errNeedClinic',too_many:'errTooMany'};
     return t(m[code]||'errGeneric');
   }
 
@@ -317,18 +324,26 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
 
   /* ---------- Screens ---------- */
   function setup(){
-    return bar(t('setupTitle'))+'<p class="muted" style="margin:0">'+esc(t('setupText'))+'</p>'+
+    var first=needsSetup;
+    return bar(first?t('setupTitle'):t('newClinicTitle'))+'<p class="muted" style="margin:0">'+esc(first?t('setupText'):t('newClinicText'))+'</p>'+
+      '<div class="field"><label for="s-clinic">'+esc(t('clinicName'))+'</label><input id="s-clinic" autocomplete="organization" maxlength="60"></div>'+
       '<div class="field"><label for="s-name">'+esc(t('yourName'))+'</label><input id="s-name" autocomplete="name"></div>'+
       '<div class="field"><label for="s-user">'+esc(t('username'))+'</label><input id="s-user" autocomplete="username" autocapitalize="none"></div>'+
       '<div class="field"><label for="s-pw">'+esc(t('password'))+'</label><input id="s-pw" type="password" autocomplete="new-password"></div>'+
       '<div class="field"><label for="s-pw2">'+esc(t('password2'))+'</label><input id="s-pw2" type="password" autocomplete="new-password"></div>'+
-      '<p class="err" id="s-err" hidden></p><button class="btn primary big" data-act="setup" data-enter>'+esc(t('createAdmin'))+'</button>'+langSwitch();
+      '<label style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><input id="s-demo" type="checkbox" checked style="width:auto"><span>'+esc(t('demoCheck'))+'</span></label>'+
+      '<p class="err" id="s-err" hidden></p><button class="btn primary big" data-act="setup" data-enter>'+esc(t('createAdmin'))+'</button>'+
+      (first?'':'<div class="center"><button class="linkbtn" data-go="login">'+esc(t('backLogin'))+'</button></div>')+langSwitch();
   }
   function login(){
+    var showC=!!(S.clinicPref||needClinic);
     return bar(t('loginTitle'))+
+      '<div class="field" id="l-clinic-f"'+(showC?'':' hidden')+'><label for="l-clinic">'+esc(t('clinicLbl'))+'</label><input id="l-clinic" autocomplete="organization" maxlength="60" value="'+esc(S.clinicPref||'')+'"></div>'+
       '<div class="field"><label for="l-user">'+esc(t('username'))+'</label><input id="l-user" autocomplete="username" autocapitalize="none"></div>'+
       '<div class="field"><label for="l-pw">'+esc(t('password'))+'</label><input id="l-pw" type="password" autocomplete="current-password"></div>'+
-      '<p class="err" id="l-err" hidden></p><button class="btn primary big" data-act="login" data-enter>'+esc(t('loginBtn'))+'</button>'+langSwitch();
+      '<p class="err" id="l-err" hidden></p><button class="btn primary big" data-act="login" data-enter>'+esc(t('loginBtn'))+'</button>'+
+      '<div class="center"><button class="linkbtn" data-go="setup">'+esc(t('newClinicLink'))+'</button></div>'+
+      (showC?'':'<div class="center" id="l-other"><button class="linkbtn" data-act="showclinic">'+esc(t('otherClinic'))+'</button></div>')+langSwitch();
   }
 
   function home(){
@@ -357,7 +372,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     function names(sh){var td=todayKey(),a=S.users.filter(function(x){return effShifts(x,td).indexOf(sh)>-1}).map(function(x){return esc(x.name)+(schedOf(x.id,td)==='full'?' <span class="muted">('+esc(t('shiftFullShort'))+')</span>':'')});return a.length?a.join(', '):'<span class="muted">'+esc(t('nobody'))+'</span>'}
     function tile(go,title,sub,warn){return '<button class="tile'+(warn?' warn':'')+'" data-go="'+go+'"><strong>'+esc(title)+'</strong><span class="muted">'+esc(sub)+'</span></button>'}
     var mysh=shiftWord(u,todayKey());
-    var h=bar(t('hello',u.name))+'<div class="muted" style="margin-top:-8px">'+esc(roleName(u.role))+(mysh?' · '+esc(mysh):'')+'</div>'+demoNote();
+    var h=bar(t('hello',u.name))+'<div class="muted" style="margin-top:-8px">'+(S.clinic?'<strong>'+esc(S.clinic)+'</strong> · ':'')+esc(roleName(u.role))+(mysh?' · '+esc(mysh):'')+'</div>'+demoNote();
     h+='<div class="card"><div class="muted">'+esc(dateStr.charAt(0).toUpperCase()+dateStr.slice(1))+'</div><h2 style="margin-top:10px">'+esc(t('onShift'))+'</h2>'+
        '<div><strong>'+esc(shiftLabel('morning'))+':</strong> '+names('morning')+'</div>'+
        '<div style="margin-top:4px"><strong>'+esc(shiftLabel('afternoon'))+':</strong> '+names('afternoon')+'</div></div>';
@@ -621,7 +636,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   function settings(){
     var u=cur();
     var h=bar(t('settings'))+
-      '<div class="card"><div class="muted">'+esc(t('signedAs'))+'</div><strong>'+esc(u.name)+'</strong> <span class="chip ok" style="margin-left:4px">'+esc(roleName(u.role))+'</span></div>'+
+      '<div class="card"><div class="muted">'+esc(t('signedAs'))+'</div><strong>'+esc(u.name)+'</strong> <span class="chip ok" style="margin-left:4px">'+esc(roleName(u.role))+'</span>'+(S.clinic?'<div class="muted" style="margin-top:6px">'+esc(t('clinicLbl'))+': <strong>'+esc(S.clinic)+'</strong></div>':'')+'</div>'+
       '<button class="btn secondary" data-go="calendar">'+esc(t('myCal'))+'</button>'+
       '<div class="field"><label for="lang">'+esc(t('language'))+'</label><select id="lang"><option value="bg"'+(S.lang==='bg'?' selected':'')+'>Български</option><option value="en"'+(S.lang==='en'?' selected':'')+'>English</option></select></div>';
     if(u.role==='admin'){
@@ -662,13 +677,13 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     if(!ready){r='loading';html=loadingScreen()}
     else{
       if(needsSetup)r='setup';
-      else if(!u)r='login';
+      else if(!u)r=(r==='setup'?'setup':'login');
       else if(r==='login'||r==='setup'||!routes[r]||!can(u.role,r))r='start';
       html=routes[r]();
       if(!html)return;
       if(!online)html='<div class="demo"><span>\u26a0 '+esc(t('offline'))+'</span></div>'+html;
     }
-    app.innerHTML='<div class="screen app" style="padding:0;min-height:calc(100vh - 48px)">'+html+'</div>';
+    app.innerHTML='<div class="screen app" style="padding:0;width:100%;min-height:calc(100vh - 48px)">'+html+'</div>';
     document.documentElement.lang=S.lang;
     if(r==='delivery')wireDelivery();
     var showNav=!!u&&['start','home','notes','delivery','newmat','calendar','fix','expenses','report','settings'].indexOf(r)>-1;
@@ -785,19 +800,29 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     if(busy>0&&ONE_AT_A_TIME.indexOf(a)>=0)return;
     if(a==='retry'){loadFailed=false;serverErr='';render();poll(true)}
     else if(a==='setup'){
-      var name=val('s-name').trim(),user=val('s-user').trim().toLowerCase(),pw=val('s-pw'),pw2=val('s-pw2');
-      if(!name||!user||!pw){showErr('s-err',t('errFill'));return}
+      var clin=val('s-clinic').trim().replace(/\s+/g,' '),name=val('s-name').trim(),user=val('s-user').trim().toLowerCase(),pw=val('s-pw'),pw2=val('s-pw2');
+      if(!clin||!name||!user||!pw){showErr('s-err',t('errFill'));return}
+      if(clin.length<2){showErr('s-err',t('errBad'));return}
       if(pw.length<6){showErr('s-err',t('errPwShort'));return}
       if(pw!==pw2){showErr('s-err',t('errPwMatch'));return}
-      act('setup',{name:name,user:user,pw:pw}).then(function(j){
-        if(j.ok)gotoHash('start');
-        else if(j.error==='setup_done')poll(true);
+      var demoEl=document.getElementById('s-demo');
+      act('registerclinic',{clinic:clin,name:name,user:user,pw:pw,demo:!!(demoEl&&demoEl.checked)}).then(function(j){
+        if(j.ok){needClinic=false;gotoHash('start')}
         else showErr('s-err',errMsg(j.error));
       });
     }else if(a==='login'){
       var lu=val('l-user').trim().toLowerCase(),lp=val('l-pw');
       if(!lu||!lp){showErr('l-err',t('errLogin'));return}
-      act('login',{user:lu,pw:lp}).then(function(j){if(j.ok)gotoHash('start');else showErr('l-err',errMsg(j.error))});
+      act('login',{user:lu,pw:lp,clinic:val('l-clinic').trim()}).then(function(j){
+        if(j.ok){needClinic=false;gotoHash('start')}
+        else{
+          if(j.error==='need_clinic'){needClinic=true;var cf=document.getElementById('l-clinic-f'),ot=document.getElementById('l-other');if(cf)cf.hidden=false;if(ot)ot.hidden=true;var ci=document.getElementById('l-clinic');if(ci&&!ci.value)ci.focus()}
+          showErr('l-err',errMsg(j.error));
+        }
+      });
+    }else if(a==='showclinic'){
+      var cf2=document.getElementById('l-clinic-f'),ot2=document.getElementById('l-other');
+      if(cf2)cf2.hidden=false;if(ot2)ot2.hidden=true;var ci2=document.getElementById('l-clinic');if(ci2)ci2.focus();
     }else if(a==='sendnote'){
       var txt=val('nt-text').trim();
       if(!txt){showErr('nt-err',t('noteEmpty'));return}
