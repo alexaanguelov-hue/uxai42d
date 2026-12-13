@@ -75,6 +75,8 @@ create table if not exists app_expenses (
   dni int not null default 1,
   updated_at timestamptz not null default now()
 );
+alter table app_expenses add column if not exists osig numeric not null default 0;
+alter table app_expenses add column if not exists danaci numeric not null default 0;
 
 create table if not exists app_settings (
   key text primary key,
@@ -171,7 +173,11 @@ async function rest(method, path, body, prefer, attempt = 0) {
   if (!res.ok) {
     const code = data && data.code;
     if (code === "23505") throw new ApiError("conflict", 409);
-    if (code === "42P01" || code === "PGRST205" || code === "PGRST204") {
+    if (code === "PGRST002" && attempt < 5) {
+      await sleep(900);
+      return rest(method, path, body, prefer, attempt + 1);
+    }
+    if (code === "42P01" || code === "42703" || code === "PGRST205" || code === "PGRST204") {
       if (attempt >= 5) throw new ApiError("no_tables", 503);
       if (attempt === 0) await migrate();
       else await sleep(900);
@@ -203,6 +209,14 @@ const db = {
   },
   remove: (table, filter) => rest("DELETE", table + "?" + filter, undefined, "return=minimal"),
 };
+
+// Проверява (веднъж за всеки сървърен процес), че базата е с последната схема; ако не е, я обновява сама.
+let schemaChecked = false;
+async function ensureSchema() {
+  if (schemaChecked) return;
+  await db.select("app_expenses", "select=osig,danaci&limit=1");
+  schemaChecked = true;
+}
 
 /* ---------------- пароли и сесии ---------------- */
 
@@ -368,7 +382,7 @@ async function stateFor(user) {
   const ids = mats.map((m) => m.id);
   const exp = {};
   expenses.forEach((e) => {
-    exp[e.month] = { tok: Number(e.tok), voda: Number(e.voda), zaplati: Number(e.zaplati), drugi: Number(e.drugi), dni: e.dni };
+    exp[e.month] = { tok: Number(e.tok), voda: Number(e.voda), zaplati: Number(e.zaplati), osig: Number(e.osig || 0), danaci: Number(e.danaci || 0), drugi: Number(e.drugi || 0), dni: e.dni };
   });
   return finish({
     me: { id: user.id, name: user.name, user: user.username, role: user.role, shift: user.shift },
@@ -524,7 +538,6 @@ const secured = {
     await log(c.user, "addmat", { name });
   },
   async delivery(c) {
-    needRole(c.user, ["admin", "assistant"]);
     const qty = int(c.body.qty, 1, 100000);
     const exp = c.body.exp ? str(c.body.exp, 1, 20) : "";
     const m = await adjustStock(int(c.body.id, 1, 1e15), qty, 0, exp);
@@ -536,6 +549,7 @@ const secured = {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ApiError("bad_input", 400);
     await db.upsert("app_expenses", {
       month, tok: num(c.body.tok, 0, 1e9), voda: num(c.body.voda, 0, 1e9), zaplati: num(c.body.zaplati, 0, 1e9),
+      osig: num(c.body.osig == null ? 0 : c.body.osig, 0, 1e9), danaci: num(c.body.danaci == null ? 0 : c.body.danaci, 0, 1e9),
       drugi: num(c.body.drugi, 0, 1e9), dni: int(c.body.dni, 1, 31), updated_at: new Date().toISOString(),
     }, "month");
     await log(c.user, "exsave", { month });
@@ -628,6 +642,7 @@ function failure(e) {
 export async function handleState(req) {
   try {
     checkOrigin(req);
+    await ensureSchema();
     const user = await authUser(req);
     return json({ ok: true, state: await stateFor(user) });
   } catch (e) {
@@ -639,6 +654,7 @@ export async function handleAct(req) {
   let user = null;
   try {
     checkOrigin(req);
+    await ensureSchema();
     let body;
     try {
       body = await req.json();
