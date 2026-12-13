@@ -53,6 +53,7 @@ create table if not exists app_materials (
   updated_at timestamptz not null default now()
 );
 alter table app_materials add column if not exists pack int not null default 1;
+alter table app_materials add column if not exists price numeric;
 
 create table if not exists app_notes (
   id bigint generated always as identity primary key,
@@ -216,7 +217,7 @@ let schemaChecked = false;
 async function ensureSchema() {
   if (schemaChecked) return;
   await db.select("app_expenses", "select=osig,danaci&limit=1");
-  await db.select("app_materials", "select=pack&limit=1");
+  await db.select("app_materials", "select=pack,price&limit=1");
   schemaChecked = true;
 }
 
@@ -352,7 +353,7 @@ function needRole(user, roles) {
 
 /* ---------------- превръщане на редове в формата на приложението ---------------- */
 
-const toMaterial = (r) => ({ id: r.id, name: r.name, qty: r.qty, min: r.min_qty, use: r.use_count, pack: r.pack || 1, exp: r.expiry || undefined });
+const toMaterial = (r) => ({ id: r.id, name: r.name, qty: r.qty, min: r.min_qty, use: r.use_count, pack: r.pack || 1, price: r.price == null ? null : Number(r.price), exp: r.expiry || undefined });
 const toNote = (r) => ({
   id: r.id, text: r.note_text, to: r.to_who, by: r.by_id, byName: r.by_name, byShift: r.by_shift,
   at: Number(r.at), done: !!r.done, doneByName: r.done_by_name || "", doneAt: Number(r.done_at) || 0,
@@ -535,10 +536,13 @@ const secured = {
     const pack = byPack ? int(c.body.pack, 1, 100000) : 1;
     const n = int(Math.max(0, Math.floor(Number(c.body.qty) || 0)), 0, 1e6);
     const qty = int(byPack ? n * pack : n, 0, 1e6);
+    const rawPrice = c.body.price;
+    const hasPrice = rawPrice !== undefined && rawPrice !== null && rawPrice !== "";
+    const price = hasPrice ? Math.round((num(rawPrice, 0, 1e7) / (byPack ? pack : 1)) * 10000) / 10000 : null;
     const min = int(Math.max(0, Math.floor(Number(c.body.min) || 0)), 0, 1e6);
     let row;
     try {
-      row = (await db.insert("app_materials", { name, name_key: name.toLowerCase(), qty, min_qty: min, pack, use_count: 0 }))[0];
+      row = (await db.insert("app_materials", { name, name_key: name.toLowerCase(), qty, min_qty: min, pack, price, use_count: 0 }))[0];
     } catch (e) {
       if (e instanceof ApiError && e.code === "conflict") throw new ApiError("dup", 409);
       throw e;
