@@ -317,8 +317,8 @@ function num(v, min, max) {
   return n;
 }
 function uname(v) {
-  const s = String(v == null ? "" : v).trim().toLowerCase();
-  if (s.length < 2 || s.length > 40 || /\s/.test(s)) throw new ApiError("bad_input", 400);
+  const s = String(v == null ? "" : v).trim().toLowerCase().replace(/\s+/g, " ");
+  if (s.length < 1 || s.length > 40 || /[\u0000-\u001f]/.test(s)) throw new ApiError("bad_input", 400);
   return s;
 }
 function pass(v) {
