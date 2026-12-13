@@ -52,6 +52,7 @@ create table if not exists app_materials (
   expiry text,
   updated_at timestamptz not null default now()
 );
+alter table app_materials add column if not exists pack int not null default 1;
 
 create table if not exists app_notes (
   id bigint generated always as identity primary key,
@@ -215,6 +216,7 @@ let schemaChecked = false;
 async function ensureSchema() {
   if (schemaChecked) return;
   await db.select("app_expenses", "select=osig,danaci&limit=1");
+  await db.select("app_materials", "select=pack&limit=1");
   schemaChecked = true;
 }
 
@@ -350,7 +352,7 @@ function needRole(user, roles) {
 
 /* ---------------- превръщане на редове в формата на приложението ---------------- */
 
-const toMaterial = (r) => ({ id: r.id, name: r.name, qty: r.qty, min: r.min_qty, use: r.use_count, exp: r.expiry || undefined });
+const toMaterial = (r) => ({ id: r.id, name: r.name, qty: r.qty, min: r.min_qty, use: r.use_count, pack: r.pack || 1, exp: r.expiry || undefined });
 const toNote = (r) => ({
   id: r.id, text: r.note_text, to: r.to_who, by: r.by_id, byName: r.by_name, byShift: r.by_shift,
   at: Number(r.at), done: !!r.done, doneByName: r.done_by_name || "", doneAt: Number(r.done_at) || 0,
@@ -416,16 +418,20 @@ async function getOrder() {
 }
 
 // Безопасна промяна на количество: сравнява старата стойност и опитва пак, ако друг телефон е променил междувременно.
-async function adjustStock(id, dq, du, expiry) {
+async function adjustStock(id, dq, du, expiry, byPack, setPack) {
   for (let i = 0; i < 14; i++) {
     if (i > 0) await new Promise((r) => setTimeout(r, Math.random() * 15 * i));
     const rows = await db.select("app_materials", "select=*&id=eq." + q(id) + "&limit=1");
     const m = rows[0];
     if (!m) throw new ApiError("not_found", 404);
-    const nq = m.qty + dq;
+    // „Отворих опаковка“ сваля цяла опаковка (ако е известно колко бройки има в нея), а не само една бройка.
+    const step = byPack ? Math.max(1, m.pack || 1) : 1;
+    let nq = m.qty + dq * step;
+    if (byPack && dq < 0 && m.qty >= 1) nq = Math.max(0, nq);
     if (nq < 0) throw new ApiError("nostock", 409);
     const patch = { qty: nq, use_count: Math.max(0, m.use_count + du), updated_at: new Date().toISOString() };
     if (expiry) patch.expiry = expiry;
+    if (setPack) patch.pack = setPack;
     const upd = await db.update("app_materials", "id=eq." + q(id) + "&qty=eq." + q(m.qty), patch);
     if (upd.length) return upd[0];
   }
@@ -452,8 +458,8 @@ const DEMO = [
 async function seedDemo() {
   await db.insert("app_materials", DEMO.map((d) => ({ name: d[0], name_key: d[0].toLowerCase(), qty: d[1], min_qty: d[2], use_count: d[3] })));
   await db.upsert("app_expenses", [
-    { month: "2026-01", tok: 310, voda: 95, zaplati: 6400, drugi: 420, dni: 21 },
-    { month: "2026-02", tok: 340, voda: 90, zaplati: 6400, drugi: 380, dni: 20 },
+    { month: "2026-01", tok: 158, voda: 49, zaplati: 3272, drugi: 215, dni: 21 },
+    { month: "2026-02", tok: 174, voda: 46, zaplati: 3272, drugi: 194, dni: 20 },
   ], "month");
   await db.upsert("app_settings", [{ key: "demo", value: true }, { key: "order", value: [] }], "key");
 }
@@ -505,11 +511,11 @@ const open = {
 
 const secured = {
   async open(c) {
-    const m = await adjustStock(int(c.body.id, 1, 1e15), -1, +1);
+    const m = await adjustStock(int(c.body.id, 1, 1e15), -1, +1, "", true);
     await log(c.user, "open", { name: m.name });
   },
   async undo(c) {
-    const m = await adjustStock(int(c.body.id, 1, 1e15), +1, -1);
+    const m = await adjustStock(int(c.body.id, 1, 1e15), +1, -1, "", true);
     await log(c.user, "undo", { name: m.name });
   },
   async toorder(c) {
@@ -525,11 +531,14 @@ const secured = {
   },
   async addmat(c) {
     const name = str(c.body.name, 1, 80);
-    const qty = int(Math.max(0, Math.floor(Number(c.body.qty) || 0)), 0, 1e6);
+    const byPack = c.body.unit === "pack";
+    const pack = byPack ? int(c.body.pack, 1, 100000) : 1;
+    const n = int(Math.max(0, Math.floor(Number(c.body.qty) || 0)), 0, 1e6);
+    const qty = int(byPack ? n * pack : n, 0, 1e6);
     const min = int(Math.max(0, Math.floor(Number(c.body.min) || 0)), 0, 1e6);
     let row;
     try {
-      row = (await db.insert("app_materials", { name, name_key: name.toLowerCase(), qty, min_qty: min, use_count: 0 }))[0];
+      row = (await db.insert("app_materials", { name, name_key: name.toLowerCase(), qty, min_qty: min, pack, use_count: 0 }))[0];
     } catch (e) {
       if (e instanceof ApiError && e.code === "conflict") throw new ApiError("dup", 409);
       throw e;
@@ -538,10 +547,13 @@ const secured = {
     await log(c.user, "addmat", { name });
   },
   async delivery(c) {
-    const qty = int(c.body.qty, 1, 100000);
+    const n = int(c.body.qty, 1, 100000);
+    const byPack = c.body.unit === "pack";
+    const pack = byPack ? int(c.body.pack, 1, 100000) : 0;
+    const qty = int(byPack ? n * pack : n, 1, 1000000);
     const exp = c.body.exp ? str(c.body.exp, 1, 20) : "";
-    const m = await adjustStock(int(c.body.id, 1, 1e15), qty, 0, exp);
-    await log(c.user, "delivery", { name: m.name, qty });
+    const m = await adjustStock(int(c.body.id, 1, 1e15), qty, 0, exp, false, byPack ? pack : 0);
+    await log(c.user, "delivery", byPack ? { name: m.name, qty, packs: n, pack } : { name: m.name, qty });
   },
   async exsave(c) {
     needRole(c.user, ["admin"]);
