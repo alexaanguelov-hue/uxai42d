@@ -114,7 +114,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   bg:{
     appTitle:'Наличности и разходи', demo:'Примерни данни за проба', clearDemo:'Изчисти примерите', back:'Назад',
     inventory:'Наличности', low:'Свършват ({0})', lowLine:'{0}: {1} бр. (минимум {2})', forOrder:'За поръчка', clear:'Изчисти',
-    allMaterials:'Всички материали', pcs:'бр.', lowChip:'ниско', okChip:'ок',
+    allMaterials:'Всички материали', fixHint:'Не съвпада с наличното? Докосни материала и го поправи.', fixTitle:'Поправи наличност', fixNow:'В системата сега', fixReal:'Колко има в действителност?', fixSum:'= {0} бр. общо', fixSave:'Запиши наличността', fixSame:'Няма промяна.', fixDone:'Наличността на {0} е поправена: {1} бр.', fixNote:'Това е поправка на грешка: не се брои като доставка и като използвано.', errQty:'Напиши число (0 или повече).', pcs:'бр.', lowChip:'ниско', okChip:'ок',
     noMaterials:'Още няма материали. Добави първия от „Нова доставка“.',
     openPack:'Отворих опаковка', hello:'Здравей, {0}', nMaterials:'{0} материала', nBelow:'{0} под минимума',
     tileDelivery:'Нова доставка', subDelivery:'Добави бройки', tileExp:'Разходи', subExp:'Запиши месеца',
@@ -168,7 +168,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   en:{
     appTitle:'Inventory & expenses', demo:'Example data for testing', clearDemo:'Clear examples', back:'Back',
     inventory:'Inventory', low:'Running low ({0})', lowLine:'{0}: {1} pcs (minimum {2})', forOrder:'To order', clear:'Clear',
-    allMaterials:'All materials', pcs:'pcs', lowChip:'low', okChip:'ok',
+    allMaterials:'All materials', fixHint:'Does not match what is on the shelf? Tap a material to correct it.', fixTitle:'Correct stock', fixNow:'In the system now', fixReal:'How many are there really?', fixSum:'= {0} pcs in total', fixSave:'Save stock', fixSame:'No change.', fixDone:'Stock of {0} corrected: {1} pcs', fixNote:'This fixes a mistake: it does not count as a delivery or as used.', errQty:'Enter a number (0 or more).', pcs:'pcs', lowChip:'low', okChip:'ok',
     noMaterials:'No materials yet. Add the first one from “New delivery”.',
     openPack:'I opened a package', hello:'Hello, {0}', nMaterials:'{0} materials', nBelow:'{0} below minimum',
     tileDelivery:'New delivery', subDelivery:'Add units', tileExp:'Expenses', subExp:'Record the month',
@@ -288,7 +288,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     return true;
   }
 
-  var sel=null, pickDraft=null, q='', delId=null, dd=null, calMonth=null, calSel=[], calMulti=false, calUser=null;
+  var sel=null, pickDraft=null, q='', delId=null, dd=null, calMonth=null, calSel=[], calMulti=false, calUser=null, fixId=null;
 
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function mat(id){return S.materials.filter(function(m){return m.id===id})[0]}
@@ -342,8 +342,8 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       h+='<div class="card"><h2>'+esc(t('forOrder'))+'</h2>'+S.order.map(function(id){var m=mat(id);return m?esc(m.name):''}).join(', ')+
          ' <button class="back" style="font-size:14px;text-decoration:underline" data-act="clearorder">'+esc(t('clear'))+'</button></div>';
     }
-    h+='<div><h2>'+esc(t('allMaterials'))+'</h2>'+(all.length?all.map(function(m){
-      return '<div class="row"><span class="name">'+esc(m.name)+packHint(m)+priceHint(m)+'</span><span><span class="qty">'+m.qty+' '+esc(t('pcs'))+'</span><span class="chip '+(isLow(m)?'low':'ok')+'">'+esc(isLow(m)?t('lowChip'):t('okChip'))+'</span></span></div>';
+    h+='<div><h2>'+esc(t('allMaterials'))+'</h2>'+(all.length?'<p class="muted" style="margin:0 0 8px">'+esc(t('fixHint'))+'</p>':'')+(all.length?all.map(function(m){
+      return '<button class="row" data-fix="'+m.id+'"><span class="name">'+esc(m.name)+packHint(m)+priceHint(m)+'</span><span><span class="qty">'+m.qty+' '+esc(t('pcs'))+'</span><span class="chip '+(isLow(m)?'low':'ok')+'">'+esc(isLow(m)?t('lowChip'):t('okChip'))+'</span></span></button>';
     }).join(''):'<p class="muted">'+esc(t('noMaterials'))+'</p>')+'</div>';
     h+='<div class="spacer"></div><button class="btn primary big" data-go="pick">'+esc(t('openPack'))+'</button>';
     return h;
@@ -481,6 +481,24 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
         grp(t('shiftOff'),function(x){return schedOf(x.id,dk)==='off'})+'</div>';
     }
     return h;
+  }
+
+  function fixSumText(){
+    var m=mat(fixId);if(!m)return '';
+    var un=document.getElementById('fx-unit'),n=Math.floor(+val('fx-qty')),byp=!!un&&un.value==='pack';
+    if(!(n>=0))return '';
+    return t('fixSum',byp?n*packStep(m):n);
+  }
+  function fixScr(){
+    var m=mat(fixId);if(!m){go('home');return ''}
+    return bar(t('fixTitle'),'home')+
+      '<div class="card center"><h1 style="margin:0;font-size:26px">'+esc(m.name)+packHint(m)+'</h1><div class="muted">'+esc(t('fixNow'))+': <strong>'+m.qty+' '+esc(t('pcs'))+'</strong></div></div>'+
+      (m.pack>1?'<div class="field"><label for="fx-unit">'+esc(t('unitKind'))+'</label><select id="fx-unit"><option value="piece">'+esc(t('unitPiece'))+'</option><option value="pack">'+esc(t('unitPack'))+'</option></select></div>':'')+
+      '<div class="field"><label for="fx-qty">'+esc(t('fixReal'))+'</label><input id="fx-qty" type="number" min="0" inputmode="numeric" value="'+m.qty+'"></div>'+
+      '<p class="muted" id="fx-sum" style="margin:0">'+esc(t('fixSum',m.qty))+'</p>'+
+      '<p class="muted" style="margin:0">'+esc(t('fixNote'))+'</p>'+
+      '<p class="err" id="fx-err" hidden></p><div class="spacer"></div>'+
+      '<button class="btn primary big" data-act="fixsave" data-enter>'+esc(t('fixSave'))+'</button><button class="btn secondary" data-go="home">'+esc(t('cancel'))+'</button>';
   }
 
   function newmat(){
@@ -629,7 +647,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   }
 
   /* ---------- Router ---------- */
-  var routes={start:start,home:home,pick:pick,confirm:confirmScr,saved:saved,delivery:delivery,newmat:newmat,expenses:expenses,report:report,settings:settings,notes:notes,calendar:calendar,login:login,setup:setup};
+  var routes={start:start,home:home,pick:pick,confirm:confirmScr,saved:saved,delivery:delivery,newmat:newmat,expenses:expenses,report:report,settings:settings,notes:notes,calendar:calendar,fix:fixScr,login:login,setup:setup};
   var app=document.getElementById('app');
   function loadingScreen(){
     var h=bar(t('appTitle'));
@@ -653,7 +671,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     app.innerHTML='<div class="screen app" style="padding:0;min-height:calc(100vh - 48px)">'+html+'</div>';
     document.documentElement.lang=S.lang;
     if(r==='delivery')wireDelivery();
-    var showNav=!!u&&['start','home','notes','delivery','newmat','calendar','expenses','report','settings'].indexOf(r)>-1;
+    var showNav=!!u&&['start','home','notes','delivery','newmat','calendar','fix','expenses','report','settings'].indexOf(r)>-1;
     var nv=document.getElementById('tabs');
     nv.hidden=!showNav;
     document.body.classList.toggle('hasnav',showNav);
@@ -663,7 +681,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       items.push(['settings','navSettings']);
       var inner=nv.querySelector('.in');
       inner.style.gridTemplateColumns='repeat('+items.length+',1fr)';
-      var tabOf={delivery:'start',newmat:'start',calendar:'start'}[r]||r;
+      var tabOf={delivery:'start',newmat:'start',calendar:'start',fix:'home'}[r]||r;
       inner.innerHTML=items.map(function(i){
         var on=i[0]===tabOf;
         return '<a href="#'+i[0]+'" class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+esc(t(i[1]))+'</a>';
@@ -732,12 +750,13 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   document.addEventListener('keydown',function(ev){
     if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){var b=document.querySelector('[data-enter]');if(b){ev.preventDefault();b.click()}}
   });
-  var ONE_AT_A_TIME=['setup','login','confirm','dsave','newsave','newmatsave','exsave','addprofile','sendnote','changepw'];
+  var ONE_AT_A_TIME=['setup','login','confirm','dsave','newsave','newmatsave','fixsave','exsave','addprofile','sendnote','changepw'];
   document.addEventListener('click',function(ev){
     if(!ev.target.closest('.combo')){var cl_=document.getElementById('dm-list');if(cl_&&!cl_.hidden){cl_.hidden=true;var ci_=document.getElementById('dm');if(ci_)ci_.setAttribute('aria-expanded','false')}}
-    var t_=ev.target.closest('[data-go],[data-pick],[data-act],[data-month],[data-del],[data-notedone],[data-notedel],[data-cal],[data-calday],[data-calset]');
+    var t_=ev.target.closest('[data-go],[data-pick],[data-act],[data-month],[data-del],[data-notedone],[data-notedel],[data-cal],[data-calday],[data-calset],[data-fix]');
     if(!t_)return;
     if(t_.dataset.go){go(t_.dataset.go);return}
+    if(t_.dataset.fix){fixId=+t_.dataset.fix;go('fix');return}
     if(t_.dataset.cal){var cm_=calMonth.split('-'),cd_=new Date(+cm_[0],+cm_[1]-1+(t_.dataset.cal==='next'?1:-1),1);calMonth=cd_.getFullYear()+'-'+pad2(cd_.getMonth()+1);render();return}
     if(t_.dataset.calday){var ck_=t_.dataset.calday;if(calMulti){var ci2_=calSel.indexOf(ck_);if(ci2_>-1)calSel.splice(ci2_,1);else calSel.push(ck_)}else calSel=[ck_];render();return}
     if(t_.dataset.calset){
@@ -831,6 +850,16 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
         if(!j.ok){showErr('nm-err',errMsg(j.error));return}
         toast(t('addedMat',nmn));go('home');
       });
+    }else if(a==='fixsave'){
+      var fm=mat(fixId);if(!fm){go('home');return}
+      var fun=document.getElementById('fx-unit'),fraw=val('fx-qty').trim(),fn=Math.floor(+fraw),fby=!!fun&&fun.value==='pack';
+      if(fraw===''||!(fn>=0)||fn>1000000){showErr('fx-err',t('errQty'));return}
+      var ftot=fby?fn*packStep(fm):fn;
+      if(ftot===fm.qty){toast(t('fixSame'));go('home');return}
+      act('setqty',{id:fm.id,qty:ftot}).then(function(j){
+        if(!j.ok){showErr('fx-err',errMsg(j.error));return}
+        toast(t('fixDone',fm.name,ftot));go('home');
+      });
     }else if(a==='dsave'){
       var d_=dd;if(!d_||!d_.id)return;
       var mm=mat(d_.id),dn=Math.floor(+d_.qty||0),dpk=Math.floor(+d_.pack||0),byp=d_.unit==='pack';
@@ -858,12 +887,14 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     }
   });
   document.addEventListener('input',function(ev){
+    if(ev.target.id==='fx-qty'){var fs_=document.getElementById('fx-sum');if(fs_)fs_.textContent=fixSumText()}
     if(ev.target.id==='search'){q=ev.target.value;var pos=ev.target.selectionStart;render();var s=document.getElementById('search');if(s){s.focus();try{s.setSelectionRange(pos,pos)}catch(e){}}}
   });
   document.addEventListener('change',function(ev){
     if(ev.target.id==='ex-m'){S.curMonth=ev.target.value;save();render()}
     else if(ev.target.id==='lang'){S.lang=ev.target.value;save();render()}
     else if(ev.target.id==='cal-user'){calUser=+ev.target.value;render()}
+    else if(ev.target.id==='fx-unit'){var fs2_=document.getElementById('fx-sum');if(fs2_)fs2_.textContent=fixSumText()}
     else if(ev.target.id==='nm-unit'){var nw=document.getElementById('nm-pack-wrap');if(nw)nw.hidden=ev.target.value!=='pack';var pl_=document.getElementById('nm-price-l');if(pl_)pl_.textContent=t(ev.target.value==='pack'?'pricePack':'priceUnit')}
     else if(ev.target.dataset&&ev.target.dataset.shiftuser){
       act('setshift',{id:+ev.target.dataset.shiftuser,shift:ev.target.value}).then(function(j){render();if(!j.ok)toast(errMsg(j.error))});
