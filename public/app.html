@@ -164,7 +164,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     errLocked:'Твърде много грешни опити. Опитай пак след 5 минути.', errForbidden:'Нямаш право на това действие.', errGeneric:'Нещо се обърка. Опитай пак.',
     activity:'Последни действия', noActivity:'Още няма записани действия.',
     logOpen:'отвори опаковка: {0}', logUndo:'върна опаковка: {0}', logDelivery:'доставка: {0} +{1}', logAdd:'нов материал: {0}', logExp:'разходи за {0}', logReset:'изчисти примерните данни', logProfile:'нов профил: {0}', logProfileDel:'изтри профил: {0}', logShift:'смени смяната на {0}', logSetup:'създаде системата', logFix:'поправи наличността на {0}', logPrice:'поправи цената на {0}',
-    fixPriceL:'Цена на бройка (€)', fixPriceLPack:'Цена на опаковка (€)', fixPriceFor:'Цената е за', fixPricePiece:'Бройка', fixPricePack:'Опаковка', fixPriceNote:'Празно поле означава, че цената не е известна.', priceDone:'Цената на {0} е поправена.', bothDone:'Поправено: {0}.',
+    fixPriceL:'Цена на бройка (€)', fixPriceLPack:'Цена на опаковка (€)', fixPriceFor:'Цената е за', fixPricePiece:'Бройка', fixPricePack:'Опаковка', fixPriceNote:'Празно поле означава, че цената не е известна.', fixPackL:'Бройки в една опаковка (по желание)', fixPackNote:'Остави празно, ако материалът не е на опаковки. Наличността не се променя.', nmPackOpt:'Бройки в една опаковка (по желание)', packPh:'напр. 10', packDone:'Опаковката на {0} е поправена: {1} бр. в опаковка.', packGone:'Опаковката на {0} е махната.', logPack:'поправи опаковката на {0}', priceDone:'Цената на {0} е поправена.', bothDone:'Поправено: {0}.',
     months:['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември']
   },
   en:{
@@ -220,7 +220,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     errLocked:'Too many wrong attempts. Try again in 5 minutes.', errForbidden:'You are not allowed to do that.', errGeneric:'Something went wrong. Try again.',
     activity:'Recent activity', noActivity:'No activity recorded yet.',
     logOpen:'opened a package: {0}', logUndo:'returned a package: {0}', logDelivery:'delivery: {0} +{1}', logAdd:'new material: {0}', logExp:'expenses for {0}', logReset:'cleared the example data', logProfile:'new profile: {0}', logProfileDel:'deleted profile: {0}', logShift:'changed the shift of {0}', logSetup:'created the system', logFix:'corrected the stock of {0}', logPrice:'corrected the price of {0}',
-    fixPriceL:'Price per unit (€)', fixPriceLPack:'Price per package (€)', fixPriceFor:'The price is for', fixPricePiece:'One unit', fixPricePack:'One package', fixPriceNote:'An empty field means the price is not known.', priceDone:'Price of {0} corrected.', bothDone:'Corrected: {0}.',
+    fixPriceL:'Price per unit (€)', fixPriceLPack:'Price per package (€)', fixPriceFor:'The price is for', fixPricePiece:'One unit', fixPricePack:'One package', fixPriceNote:'An empty field means the price is not known.', fixPackL:'Items per package (optional)', fixPackNote:'Leave empty if the material does not come in packages. The stock does not change.', nmPackOpt:'Items per package (optional)', packPh:'e.g. 10', packDone:'Package of {0} corrected: {1} per package.', packGone:'Package size of {0} removed.', logPack:'corrected the package of {0}', priceDone:'Price of {0} corrected.', bothDone:'Corrected: {0}.',
     months:['January','February','March','April','May','June','July','August','September','October','November','December']
   }};
 
@@ -506,14 +506,28 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     if(!(n>=0))return '';
     return t('fixSum',byp?n*packStep(m):n);
   }
+  function fixPackVal(){var r=val('fx-pack').trim();if(r==='')return 1;var n=+r;return (Number.isInteger(n)&&n>=1&&n<=100000)?n:null}
+  function fixSyncUnits(){
+    var m=mat(fixId);if(!m||!(m.pack>1))return;
+    var np=fixPackVal(),same=np===m.pack;
+    var un=document.getElementById('fx-unit'),pu=document.getElementById('fx-punit'),uw=document.getElementById('fx-unit-wrap'),pw=document.getElementById('fx-punit-wrap');
+    if(!same){
+      if(un&&un.value==='pack'){var qi=document.getElementById('fx-qty'),qv=Math.floor(+qi.value);if(qv>=0)qi.value=String(qv*m.pack);un.value='piece'}
+      if(pu&&pu.value==='pack'){var pi=document.getElementById('fx-price'),pl=document.getElementById('fx-price-l');if(pi&&pi.value.trim()!==''&&+pi.value>=0)pi.value=String(Math.round(+pi.value/m.pack*10000)/10000);pu.value='piece';if(pl)pl.textContent=t('fixPriceL')}
+    }
+    if(uw)uw.hidden=!same;if(pw)pw.hidden=!same;
+    var fs=document.getElementById('fx-sum');if(fs)fs.textContent=fixSumText();
+  }
   function fixScr(){
     var m=mat(fixId);if(!m){go('home');return ''}
     return bar(t('fixTitle'),'home')+
       '<div class="card center"><h1 style="margin:0;font-size:26px">'+esc(m.name)+packHint(m)+'</h1><div class="muted">'+esc(t('fixNow'))+': <strong>'+m.qty+' '+esc(t('pcs'))+'</strong></div></div>'+
-      (m.pack>1?'<div class="field"><label for="fx-unit">'+esc(t('unitKind'))+'</label><select id="fx-unit"><option value="piece">'+esc(t('unitPiece'))+'</option><option value="pack">'+esc(t('unitPack'))+'</option></select></div>':'')+
+      (m.pack>1?'<div class="field" id="fx-unit-wrap"><label for="fx-unit">'+esc(t('unitKind'))+'</label><select id="fx-unit"><option value="piece">'+esc(t('unitPiece'))+'</option><option value="pack">'+esc(t('unitPack'))+'</option></select></div>':'')+
       '<div class="field"><label for="fx-qty">'+esc(t('fixReal'))+'</label><input id="fx-qty" type="number" min="0" inputmode="numeric" value="'+m.qty+'"></div>'+
       '<p class="muted" id="fx-sum" style="margin:0">'+esc(t('fixSum',m.qty))+'</p>'+
-      (m.pack>1?'<div class="field"><label for="fx-punit">'+esc(t('fixPriceFor'))+'</label><select id="fx-punit"><option value="piece">'+esc(t('fixPricePiece'))+'</option><option value="pack">'+esc(t('fixPricePack'))+'</option></select></div>':'')+
+      '<div class="field"><label for="fx-pack">'+esc(t('fixPackL'))+'</label><input id="fx-pack" type="number" min="1" step="1" inputmode="numeric" placeholder="'+esc(t('packPh'))+'" value="'+(m.pack>1?m.pack:'')+'"></div>'+
+      '<p class="muted" style="margin:0">'+esc(t('fixPackNote'))+'</p>'+
+      (m.pack>1?'<div class="field" id="fx-punit-wrap"><label for="fx-punit">'+esc(t('fixPriceFor'))+'</label><select id="fx-punit"><option value="piece">'+esc(t('fixPricePiece'))+'</option><option value="pack">'+esc(t('fixPricePack'))+'</option></select></div>':'')+
       '<div class="field"><label for="fx-price" id="fx-price-l">'+esc(t('fixPriceL'))+'</label><input id="fx-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(m.price!=null?(+m.price):'')+'"></div>'+
       '<p class="muted" style="margin:0">'+esc(t('fixPriceNote'))+'</p>'+
       '<p class="muted" style="margin:0">'+esc(t('fixNote'))+'</p>'+
@@ -527,7 +541,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       '<div class="field"><label for="nm-name">'+esc(t('newName'))+'</label><input id="nm-name" autocomplete="off"></div>'+
       '<div class="field"><label for="nm-unit">'+esc(t('unitKind'))+'</label><select id="nm-unit"><option value="piece">'+esc(t('unitPiece'))+'</option><option value="pack">'+esc(t('unitPack'))+'</option></select></div>'+
       '<div class="field"><label for="nm-qty">'+esc(t('howMuch'))+'</label><input id="nm-qty" type="number" min="0" inputmode="numeric" value="1"></div>'+
-      '<div class="field" id="nm-pack-wrap" hidden><label for="nm-pack">'+esc(t('perPack'))+'</label><input id="nm-pack" type="number" min="1" inputmode="numeric" value="1"></div>'+
+      '<div class="field" id="nm-pack-wrap"><label for="nm-pack" id="nm-pack-l">'+esc(t('nmPackOpt'))+'</label><input id="nm-pack" type="number" min="1" step="1" inputmode="numeric" placeholder="'+esc(t('packPh'))+'"></div>'+
       '<div class="field"><label for="nm-price" id="nm-price-l">'+esc(t('priceUnit'))+'</label><input id="nm-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>'+
       '<div class="field"><label for="nm-min">'+esc(t('newMin'))+'</label><input id="nm-min" type="number" min="0" inputmode="numeric" value="2"></div>'+
       '<p class="err" id="nm-err" hidden></p><div class="spacer"></div><button class="btn primary big" data-act="newmatsave" data-enter>'+esc(t('add'))+'</button>';
@@ -628,7 +642,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
 
   function logText(r){
     var d=r.detail||{};
-    var k={open:'logOpen',undo:'logUndo',delivery:'logDelivery',addmat:'logAdd',exsave:'logExp',reset:'logReset',addprofile:'logProfile',delprofile:'logProfileDel',setshift:'logShift',setup:'logSetup',setqty:'logFix',setprice:'logPrice'}[r.action];
+    var k={open:'logOpen',undo:'logUndo',delivery:'logDelivery',addmat:'logAdd',exsave:'logExp',reset:'logReset',addprofile:'logProfile',delprofile:'logProfileDel',setshift:'logShift',setup:'logSetup',setqty:'logFix',setprice:'logPrice',setpack:'logPack'}[r.action];
     return k?t(k,d.name||d.month||'',d.qty!=null?d.qty:''):r.action;
   }
   function activityCard(){
@@ -874,32 +888,36 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     }else if(a==='newmatsave'){
       var nmn=val('nm-name').trim(),nmq=Math.floor(+val('nm-qty')||0),nmm=Math.floor(+val('nm-min')||0),nmu=val('nm-unit')==='pack',nmp=Math.floor(+val('nm-pack')||0),nmpr=val('nm-price').trim();
       if(!nmn){showErr('nm-err',t('errName'));return}
+      var nmpraw=val('nm-pack').trim(),nmpn=+nmpraw;
       if(nmu&&!(nmp>0)){showErr('nm-err',t('errPack'));return}
+      if(!nmu&&nmpraw!==''&&!(Number.isInteger(nmpn)&&nmpn>=1&&nmpn<=100000)){showErr('nm-err',t('errPack'));return}
       if(nmpr!==''&&!(+nmpr>=0)){showErr('nm-err',t('errPrice'));return}
-      act('addmat',{name:nmn,qty:Math.max(0,nmq),min:Math.max(0,nmm),unit:nmu?'pack':'piece',pack:nmu?nmp:undefined,price:nmpr===''?undefined:+nmpr}).then(function(j){
+      act('addmat',{name:nmn,qty:Math.max(0,nmq),min:Math.max(0,nmm),unit:nmu?'pack':'piece',pack:nmu?nmp:(nmpraw!==''&&nmpn>1?nmpn:undefined),price:nmpr===''?undefined:+nmpr}).then(function(j){
         if(!j.ok){showErr('nm-err',errMsg(j.error));return}
         toast(t('addedMat',nmn));go('home');
       });
     }else if(a==='fixsave'){
       var fm=mat(fixId);if(!fm){go('home');return}
-      var fun=document.getElementById('fx-unit'),fraw=val('fx-qty').trim(),fn=Math.floor(+fraw),fby=!!fun&&fun.value==='pack';
+      var fun=document.getElementById('fx-unit'),fraw=val('fx-qty').trim(),fn=Math.floor(+fraw),fby=!!fun&&!fun.closest('[hidden]')&&fun.value==='pack';
       if(fraw===''||!(fn>=0)||fn>1000000){showErr('fx-err',t('errQty'));return}
+      var fpk=fixPackVal();
+      if(fpk===null){showErr('fx-err',t('errPack'));return}
       var ftot=fby?fn*packStep(fm):fn;
-      var fpun=document.getElementById('fx-punit'),fpby=!!fpun&&fpun.value==='pack',fpraw=val('fx-price').trim();
+      var fpun=document.getElementById('fx-punit'),fpby=!!fpun&&!fpun.closest('[hidden]')&&fpun.value==='pack',fpraw=val('fx-price').trim();
       if(fpraw!==''&&!(+fpraw>=0)){showErr('fx-err',t('errPrice'));return}
       var fpNew=fpraw===''?null:Math.round((+fpraw/(fpby?packStep(fm):1))*10000)/10000;
       var fpOld=fm.price==null?null:Math.round(+fm.price*10000)/10000;
-      var qtyCh=ftot!==fm.qty,priceCh=fpNew!==fpOld;
-      if(!qtyCh&&!priceCh){toast(t('fixSame'));go('home');return}
-      var step1=qtyCh?act('setqty',{id:fm.id,qty:ftot}):Promise.resolve({ok:true});
-      step1.then(function(j){
-        if(!j.ok){showErr('fx-err',errMsg(j.error));return}
-        if(!priceCh){toast(t('fixDone',fm.name,ftot));go('home');return}
-        return act('setprice',{id:fm.id,price:fpraw===''?null:+fpraw,unit:fpby?'pack':'piece'}).then(function(j2){
-          if(!j2.ok){showErr('fx-err',errMsg(j2.error));return}
-          toast(qtyCh?t('bothDone',fm.name):t('priceDone',fm.name));go('home');
-        });
-      });
+      var packCh=fpk!==packStep(fm),qtyCh=ftot!==fm.qty,priceCh=fpNew!==fpOld;
+      if(!packCh&&!qtyCh&&!priceCh){toast(t('fixSame'));go('home');return}
+      var steps=[];
+      if(packCh)steps.push(function(){return act('setpack',{id:fm.id,pack:fpk>1?fpk:null})});
+      if(qtyCh)steps.push(function(){return act('setqty',{id:fm.id,qty:ftot})});
+      if(priceCh)steps.push(function(){return act('setprice',{id:fm.id,price:fpraw===''?null:+fpraw,unit:fpby?'pack':'piece'})});
+      var nCh=(packCh?1:0)+(qtyCh?1:0)+(priceCh?1:0);
+      (function run(i){
+        if(i>=steps.length){toast(nCh>1?t('bothDone',fm.name):packCh?(fpk>1?t('packDone',fm.name,fpk):t('packGone',fm.name)):qtyCh?t('fixDone',fm.name,ftot):t('priceDone',fm.name));go('home');return}
+        steps[i]().then(function(j){if(!j.ok){showErr('fx-err',errMsg(j.error));return}run(i+1)});
+      })(0);
     }else if(a==='dsave'){
       var d_=dd;if(!d_||!d_.id)return;
       var mm=mat(d_.id),dn=Math.floor(+d_.qty||0),dpk=Math.floor(+d_.pack||0),byp=d_.unit==='pack';
@@ -928,6 +946,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   });
   document.addEventListener('input',function(ev){
     if(ev.target.id==='fx-qty'){var fs_=document.getElementById('fx-sum');if(fs_)fs_.textContent=fixSumText()}
+    if(ev.target.id==='fx-pack')fixSyncUnits();
     if(ev.target.id==='search'){q=ev.target.value;var pos=ev.target.selectionStart;render();var s=document.getElementById('search');if(s){s.focus();try{s.setSelectionRange(pos,pos)}catch(e){}}}
   });
   document.addEventListener('change',function(ev){
@@ -940,7 +959,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       if(pl2)pl2.textContent=t(topack?'fixPriceLPack':'fixPriceL');
       if(fm2&&pin&&pin.value.trim()!==''&&+pin.value>=0){var pv=+pin.value,pk=packStep(fm2);pin.value=String(Math.round((topack?pv*pk:pv/pk)*10000)/10000)}
     }
-    else if(ev.target.id==='nm-unit'){var nw=document.getElementById('nm-pack-wrap');if(nw)nw.hidden=ev.target.value!=='pack';var pl_=document.getElementById('nm-price-l');if(pl_)pl_.textContent=t(ev.target.value==='pack'?'pricePack':'priceUnit')}
+    else if(ev.target.id==='nm-unit'){var nwl=document.getElementById('nm-pack-l');if(nwl)nwl.textContent=t(ev.target.value==='pack'?'perPack':'nmPackOpt');var pl_=document.getElementById('nm-price-l');if(pl_)pl_.textContent=t(ev.target.value==='pack'?'pricePack':'priceUnit')}
     else if(ev.target.dataset&&ev.target.dataset.shiftuser){
       act('setshift',{id:+ev.target.dataset.shiftuser,shift:ev.target.value}).then(function(j){render();if(!j.ok)toast(errMsg(j.error))});
     }
