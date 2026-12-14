@@ -700,7 +700,11 @@ const secured = {
   async addmat(c) {
     const name = str(c.body.name, 1, 80);
     const byPack = c.body.unit === "pack";
-    const pack = byPack ? int(c.body.pack, 1, 100000) : 1;
+    // Бройките в опаковка са по желание и при единични бройки (по-късно се поправят със setpack).
+    const rawPack = c.body.pack;
+    if (typeof rawPack === "boolean") throw new ApiError("bad_input", 400);
+    const hasPack = rawPack !== undefined && rawPack !== null && String(rawPack).trim() !== "";
+    const pack = byPack || hasPack ? int(rawPack, 1, 100000) : 1;
     const n = int(Math.max(0, Math.floor(Number(c.body.qty) || 0)), 0, 1e6);
     const qty = int(byPack ? n * pack : n, 0, 1e6);
     const rawPrice = c.body.price;
@@ -744,6 +748,20 @@ const secured = {
     const rows = await db.update("app_materials", "id=eq." + q(id) + "&clinic_id=eq." + q(cid), { price, updated_at: new Date().toISOString() });
     if (!rows[0]) throw new ApiError("not_found", 404);
     await log(c.user, "setprice", { name: old.name, from: old.price == null ? null : Number(old.price), to: price });
+  },
+  // Поправка на броя в една опаковка (за всяка роля). Празно или 1 = не е на опаковки. Наличността (в бройки) не се променя.
+  async setpack(c) {
+    const cid = c.user.clinic_id;
+    const id = int(c.body.id, 1, 1e15);
+    const raw = c.body.pack;
+    if (raw === undefined || typeof raw === "boolean") throw new ApiError("bad_input", 400);
+    const clear = raw === null || String(raw).trim() === "";
+    const pack = clear ? 1 : int(raw, 1, 100000);
+    const old = (await db.select("app_materials", "select=id,name,pack&id=eq." + q(id) + "&clinic_id=eq." + q(cid) + "&limit=1"))[0];
+    if (!old) throw new ApiError("not_found", 404);
+    const rows = await db.update("app_materials", "id=eq." + q(id) + "&clinic_id=eq." + q(cid), { pack, updated_at: new Date().toISOString() });
+    if (!rows[0]) throw new ApiError("not_found", 404);
+    await log(c.user, "setpack", { name: old.name, from: old.pack || 1, to: pack });
   },
   async delivery(c) {
     const n = int(c.body.qty, 1, 100000);
