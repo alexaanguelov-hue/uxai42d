@@ -729,6 +729,22 @@ const secured = {
     if (!rows[0]) throw new ApiError("not_found", 404);
     await log(c.user, "setqty", { name: old.name, from: old.qty, to: qty });
   },
+  // Поправка на цената на материал (за всяка роля). Празна цена = без цена.
+  async setprice(c) {
+    const cid = c.user.clinic_id;
+    const id = int(c.body.id, 1, 1e15);
+    const raw = c.body.price;
+    // Липсващо поле не бива да трие цената тихо; изрично null или празен низ я трие.
+    if (raw === undefined || typeof raw === "boolean") throw new ApiError("bad_input", 400);
+    const clear = raw === null || String(raw).trim() === "";
+    const old = (await db.select("app_materials", "select=id,name,pack,price&id=eq." + q(id) + "&clinic_id=eq." + q(cid) + "&limit=1"))[0];
+    if (!old) throw new ApiError("not_found", 404);
+    const per = c.body.unit === "pack" && Number(old.pack) > 1 ? Number(old.pack) : 1;
+    const price = clear ? null : Math.round((num(raw, 0, 1e7) / per) * 10000) / 10000;
+    const rows = await db.update("app_materials", "id=eq." + q(id) + "&clinic_id=eq." + q(cid), { price, updated_at: new Date().toISOString() });
+    if (!rows[0]) throw new ApiError("not_found", 404);
+    await log(c.user, "setprice", { name: old.name, from: old.price == null ? null : Number(old.price), to: price });
+  },
   async delivery(c) {
     const n = int(c.body.qty, 1, 100000);
     const byPack = c.body.unit === "pack";
