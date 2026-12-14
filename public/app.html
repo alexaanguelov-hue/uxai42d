@@ -114,7 +114,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
   bg:{
     appTitle:'Наличности и разходи', demo:'Примерни данни за проба', clearDemo:'Изчисти примерите', back:'Назад',
     inventory:'Наличности', low:'Свършват ({0})', lowLine:'{0}: {1} бр. (минимум {2})', forOrder:'За поръчка', clear:'Изчисти',
-    allMaterials:'Всички материали', fixHint:'Не съвпада с наличното? Докосни материала и го поправи.', fixTitle:'Поправи наличност', fixNow:'В системата сега', fixReal:'Колко има в действителност?', fixSum:'= {0} бр. общо', fixSave:'Запиши наличността', fixSame:'Няма промяна.', fixDone:'Наличността на {0} е поправена: {1} бр.', fixNote:'Това е поправка на грешка: не се брои като доставка и като използвано.', errQty:'Напиши число (0 или повече).', pcs:'бр.', lowChip:'ниско', okChip:'ок',
+    allMaterials:'Всички материали', fixHint:'Не съвпада с наличното или цената е сбъркана? Докосни материала и го поправи.', fixTitle:'Поправи наличност или цена', fixNow:'В системата сега', fixReal:'Колко има в действителност?', fixSum:'= {0} бр. общо', fixSave:'Запиши поправката', fixSame:'Няма промяна.', fixDone:'Наличността на {0} е поправена: {1} бр.', fixNote:'Това е поправка на грешка: не се брои като доставка и като използвано.', errQty:'Напиши число (0 или повече).', pcs:'бр.', lowChip:'ниско', okChip:'ок',
     noMaterials:'Още няма материали. Добави първия от „Нова доставка“.',
     openPack:'Отворих опаковка', hello:'Здравей, {0}', nMaterials:'{0} материала', nBelow:'{0} под минимума',
     tileDelivery:'Нова доставка', subDelivery:'Добави бройки', tileExp:'Разходи', subExp:'Запиши месеца',
@@ -163,13 +163,14 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     errNet:'Няма връзка с интернет или със сървъра.', errNoDb:'Базата данни още не е свързана. Свържи Supabase във Vercel.', errNoTables:'Таблиците в базата още не са създадени.',
     errLocked:'Твърде много грешни опити. Опитай пак след 5 минути.', errForbidden:'Нямаш право на това действие.', errGeneric:'Нещо се обърка. Опитай пак.',
     activity:'Последни действия', noActivity:'Още няма записани действия.',
-    logOpen:'отвори опаковка: {0}', logUndo:'върна опаковка: {0}', logDelivery:'доставка: {0} +{1}', logAdd:'нов материал: {0}', logExp:'разходи за {0}', logReset:'изчисти примерните данни', logProfile:'нов профил: {0}', logProfileDel:'изтри профил: {0}', logShift:'смени смяната на {0}', logSetup:'създаде системата',
+    logOpen:'отвори опаковка: {0}', logUndo:'върна опаковка: {0}', logDelivery:'доставка: {0} +{1}', logAdd:'нов материал: {0}', logExp:'разходи за {0}', logReset:'изчисти примерните данни', logProfile:'нов профил: {0}', logProfileDel:'изтри профил: {0}', logShift:'смени смяната на {0}', logSetup:'създаде системата', logFix:'поправи наличността на {0}', logPrice:'поправи цената на {0}',
+    fixPriceL:'Цена на бройка (€)', fixPriceLPack:'Цена на опаковка (€)', fixPriceFor:'Цената е за', fixPricePiece:'Бройка', fixPricePack:'Опаковка', fixPriceNote:'Празно поле означава, че цената не е известна.', priceDone:'Цената на {0} е поправена.', bothDone:'Поправено: {0}.',
     months:['Януари','Февруари','Март','Април','Май','Юни','Юли','Август','Септември','Октомври','Ноември','Декември']
   },
   en:{
     appTitle:'Inventory & expenses', demo:'Example data for testing', clearDemo:'Clear examples', back:'Back',
     inventory:'Inventory', low:'Running low ({0})', lowLine:'{0}: {1} pcs (minimum {2})', forOrder:'To order', clear:'Clear',
-    allMaterials:'All materials', fixHint:'Does not match what is on the shelf? Tap a material to correct it.', fixTitle:'Correct stock', fixNow:'In the system now', fixReal:'How many are there really?', fixSum:'= {0} pcs in total', fixSave:'Save stock', fixSame:'No change.', fixDone:'Stock of {0} corrected: {1} pcs', fixNote:'This fixes a mistake: it does not count as a delivery or as used.', errQty:'Enter a number (0 or more).', pcs:'pcs', lowChip:'low', okChip:'ok',
+    allMaterials:'All materials', fixHint:'Does not match the shelf, or the price is wrong? Tap a material to correct it.', fixTitle:'Correct stock or price', fixNow:'In the system now', fixReal:'How many are there really?', fixSum:'= {0} pcs in total', fixSave:'Save the correction', fixSame:'No change.', fixDone:'Stock of {0} corrected: {1} pcs', fixNote:'This fixes a mistake: it does not count as a delivery or as used.', errQty:'Enter a number (0 or more).', pcs:'pcs', lowChip:'low', okChip:'ok',
     noMaterials:'No materials yet. Add the first one from “New delivery”.',
     openPack:'I opened a package', hello:'Hello, {0}', nMaterials:'{0} materials', nBelow:'{0} below minimum',
     tileDelivery:'New delivery', subDelivery:'Add units', tileExp:'Expenses', subExp:'Record the month',
@@ -218,7 +219,8 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     errNet:'No internet or server connection.', errNoDb:'The database is not connected yet. Connect Supabase in Vercel.', errNoTables:'The database tables have not been created yet.',
     errLocked:'Too many wrong attempts. Try again in 5 minutes.', errForbidden:'You are not allowed to do that.', errGeneric:'Something went wrong. Try again.',
     activity:'Recent activity', noActivity:'No activity recorded yet.',
-    logOpen:'opened a package: {0}', logUndo:'returned a package: {0}', logDelivery:'delivery: {0} +{1}', logAdd:'new material: {0}', logExp:'expenses for {0}', logReset:'cleared the example data', logProfile:'new profile: {0}', logProfileDel:'deleted profile: {0}', logShift:'changed the shift of {0}', logSetup:'created the system',
+    logOpen:'opened a package: {0}', logUndo:'returned a package: {0}', logDelivery:'delivery: {0} +{1}', logAdd:'new material: {0}', logExp:'expenses for {0}', logReset:'cleared the example data', logProfile:'new profile: {0}', logProfileDel:'deleted profile: {0}', logShift:'changed the shift of {0}', logSetup:'created the system', logFix:'corrected the stock of {0}', logPrice:'corrected the price of {0}',
+    fixPriceL:'Price per unit (€)', fixPriceLPack:'Price per package (€)', fixPriceFor:'The price is for', fixPricePiece:'One unit', fixPricePack:'One package', fixPriceNote:'An empty field means the price is not known.', priceDone:'Price of {0} corrected.', bothDone:'Corrected: {0}.',
     months:['January','February','March','April','May','June','July','August','September','October','November','December']
   }};
 
@@ -511,6 +513,9 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       (m.pack>1?'<div class="field"><label for="fx-unit">'+esc(t('unitKind'))+'</label><select id="fx-unit"><option value="piece">'+esc(t('unitPiece'))+'</option><option value="pack">'+esc(t('unitPack'))+'</option></select></div>':'')+
       '<div class="field"><label for="fx-qty">'+esc(t('fixReal'))+'</label><input id="fx-qty" type="number" min="0" inputmode="numeric" value="'+m.qty+'"></div>'+
       '<p class="muted" id="fx-sum" style="margin:0">'+esc(t('fixSum',m.qty))+'</p>'+
+      (m.pack>1?'<div class="field"><label for="fx-punit">'+esc(t('fixPriceFor'))+'</label><select id="fx-punit"><option value="piece">'+esc(t('fixPricePiece'))+'</option><option value="pack">'+esc(t('fixPricePack'))+'</option></select></div>':'')+
+      '<div class="field"><label for="fx-price" id="fx-price-l">'+esc(t('fixPriceL'))+'</label><input id="fx-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(m.price!=null?(+m.price):'')+'"></div>'+
+      '<p class="muted" style="margin:0">'+esc(t('fixPriceNote'))+'</p>'+
       '<p class="muted" style="margin:0">'+esc(t('fixNote'))+'</p>'+
       '<p class="err" id="fx-err" hidden></p><div class="spacer"></div>'+
       '<button class="btn primary big" data-act="fixsave" data-enter>'+esc(t('fixSave'))+'</button><button class="btn secondary" data-go="home">'+esc(t('cancel'))+'</button>';
@@ -623,7 +628,7 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
 
   function logText(r){
     var d=r.detail||{};
-    var k={open:'logOpen',undo:'logUndo',delivery:'logDelivery',addmat:'logAdd',exsave:'logExp',reset:'logReset',addprofile:'logProfile',delprofile:'logProfileDel',setshift:'logShift',setup:'logSetup'}[r.action];
+    var k={open:'logOpen',undo:'logUndo',delivery:'logDelivery',addmat:'logAdd',exsave:'logExp',reset:'logReset',addprofile:'logProfile',delprofile:'logProfileDel',setshift:'logShift',setup:'logSetup',setqty:'logFix',setprice:'logPrice'}[r.action];
     return k?t(k,d.name||d.month||'',d.qty!=null?d.qty:''):r.action;
   }
   function activityCard(){
@@ -880,10 +885,20 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
       var fun=document.getElementById('fx-unit'),fraw=val('fx-qty').trim(),fn=Math.floor(+fraw),fby=!!fun&&fun.value==='pack';
       if(fraw===''||!(fn>=0)||fn>1000000){showErr('fx-err',t('errQty'));return}
       var ftot=fby?fn*packStep(fm):fn;
-      if(ftot===fm.qty){toast(t('fixSame'));go('home');return}
-      act('setqty',{id:fm.id,qty:ftot}).then(function(j){
+      var fpun=document.getElementById('fx-punit'),fpby=!!fpun&&fpun.value==='pack',fpraw=val('fx-price').trim();
+      if(fpraw!==''&&!(+fpraw>=0)){showErr('fx-err',t('errPrice'));return}
+      var fpNew=fpraw===''?null:Math.round((+fpraw/(fpby?packStep(fm):1))*10000)/10000;
+      var fpOld=fm.price==null?null:Math.round(+fm.price*10000)/10000;
+      var qtyCh=ftot!==fm.qty,priceCh=fpNew!==fpOld;
+      if(!qtyCh&&!priceCh){toast(t('fixSame'));go('home');return}
+      var step1=qtyCh?act('setqty',{id:fm.id,qty:ftot}):Promise.resolve({ok:true});
+      step1.then(function(j){
         if(!j.ok){showErr('fx-err',errMsg(j.error));return}
-        toast(t('fixDone',fm.name,ftot));go('home');
+        if(!priceCh){toast(t('fixDone',fm.name,ftot));go('home');return}
+        return act('setprice',{id:fm.id,price:fpraw===''?null:+fpraw,unit:fpby?'pack':'piece'}).then(function(j2){
+          if(!j2.ok){showErr('fx-err',errMsg(j2.error));return}
+          toast(qtyCh?t('bothDone',fm.name):t('priceDone',fm.name));go('home');
+        });
       });
     }else if(a==='dsave'){
       var d_=dd;if(!d_||!d_.id)return;
@@ -920,6 +935,11 @@ button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;
     else if(ev.target.id==='lang'){S.lang=ev.target.value;save();render()}
     else if(ev.target.id==='cal-user'){calUser=+ev.target.value;render()}
     else if(ev.target.id==='fx-unit'){var fs2_=document.getElementById('fx-sum');if(fs2_)fs2_.textContent=fixSumText()}
+    else if(ev.target.id==='fx-punit'){
+      var fm2=mat(fixId),pin=document.getElementById('fx-price'),pl2=document.getElementById('fx-price-l'),topack=ev.target.value==='pack';
+      if(pl2)pl2.textContent=t(topack?'fixPriceLPack':'fixPriceL');
+      if(fm2&&pin&&pin.value.trim()!==''&&+pin.value>=0){var pv=+pin.value,pk=packStep(fm2);pin.value=String(Math.round((topack?pv*pk:pv/pk)*10000)/10000)}
+    }
     else if(ev.target.id==='nm-unit'){var nw=document.getElementById('nm-pack-wrap');if(nw)nw.hidden=ev.target.value!=='pack';var pl_=document.getElementById('nm-price-l');if(pl_)pl_.textContent=t(ev.target.value==='pack'?'pricePack':'priceUnit')}
     else if(ev.target.dataset&&ev.target.dataset.shiftuser){
       act('setshift',{id:+ev.target.dataset.shiftuser,shift:ev.target.value}).then(function(j){render();if(!j.ok)toast(errMsg(j.error))});
